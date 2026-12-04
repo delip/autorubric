@@ -38,7 +38,7 @@ from rich.progress import (
 
 from autorubric.content import _content_key
 from autorubric.dataset import DataItem, RubricDataset, _dataset_has_images
-from autorubric.decision import DecisionModelConfig, _url_host
+from autorubric.decision import _TYPESAFE_PROVIDER, DecisionModelConfig, _provider, _url_host
 from autorubric.graders.criterion_grader import (
     CriterionGrader,
     EscalationConfig,
@@ -309,8 +309,12 @@ def _decision_model_judge_entry(
     client resolved at construction (``api_base``, else ``TYPESAFE_BASE_URL``, else the
     SDK default); without such a client, the host of an explicit ``api_base``, else None.
     The rest of the URL (its path; a base URL cannot hold credentials), the API key and
-    ``extra_headers`` are never recorded. ``capabilities`` (``DecisionModelConfig``) is
-    recorded, as a copy, only when set.
+    ``extra_headers`` are never recorded, nor is ``backend``. ``capabilities``
+    (``DecisionModelConfig``) is recorded, as a copy, only when set, and ``provider`` (whose
+    API the judge calls: ``"openai"``, ``"gemini"``, ``"openrouter"``, ``"systemone"``, or
+    ``"local"`` for a model its ``backend`` runs in this process) only for a judge that does
+    not call TypeSafe's, whose ``api_base_host`` is the host of its API's resolved base URL
+    (None for ``"local"``).
     """
     clients = getattr(grader, "_decision_clients", None)
     client = clients.get(judge_id) if isinstance(clients, dict) else None
@@ -332,6 +336,10 @@ def _decision_model_judge_entry(
     # Only when set, so manifests of judges without it are unchanged.
     if config.capabilities is not None:
         entry["capabilities"] = copy.deepcopy(dict(config.capabilities))
+    # Only for a judge of another API than TypeSafe's, so TypeSafe manifests are unchanged.
+    provider = _provider(config)
+    if provider != _TYPESAFE_PROVIDER:
+        entry["provider"] = provider
     return entry
 
 
@@ -478,6 +486,10 @@ class ItemResult:
                 "completion_tokens": self.report.token_usage.completion_tokens,
                 "total_tokens": self.report.token_usage.total_tokens,
             }
+            # Only when the API reported it, so other items' entries are unchanged.
+            by_modality = self.report.token_usage.input_tokens_by_modality
+            if by_modality is not None:
+                report_dict["token_usage"]["input_tokens_by_modality"] = dict(by_modality)
         if self.report.completion_cost is not None:
             report_dict["completion_cost"] = self.report.completion_cost
 
@@ -515,6 +527,7 @@ class ItemResult:
                 prompt_tokens=report_data["token_usage"].get("prompt_tokens", 0),
                 completion_tokens=report_data["token_usage"].get("completion_tokens", 0),
                 total_tokens=report_data["token_usage"].get("total_tokens", 0),
+                input_tokens_by_modality=report_data["token_usage"].get("input_tokens_by_modality"),
             )
 
         report_type = report_data.get("report_type")

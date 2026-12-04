@@ -31,6 +31,7 @@ judge's own ``DecisionModelConfig.capabilities``, which replaces the registry en
 
 from __future__ import annotations
 
+import abc
 import asyncio
 import contextlib
 import functools
@@ -47,7 +48,7 @@ from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass, field
 from pathlib import Path
 from types import MappingProxyType, ModuleType
-from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast, get_args
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, TypeVar, cast, get_args
 from urllib.parse import urlsplit
 
 import diskcache
@@ -61,6 +62,7 @@ from autorubric.prompts import (
     CANNOT_ASSESS_DEFINITION,
     DECISION_MODEL_CRITERION_PREFIX,
     DECISION_MODEL_GUIDELINES_INSTRUCTION,
+    DECISION_MODEL_OUTCOMES_INSTRUCTION,
     DECISION_MODEL_REFERENCE_INSTRUCTION,
     DECISION_MODEL_TASK_INSTRUCTION,
     DECISION_MODEL_THINKING_OUTPUT_TASK_INSTRUCTION,
@@ -131,8 +133,21 @@ def _shown_url(url: str) -> str:
     return repr(url)
 
 
-def _check_base_url(url: str, source: str) -> None:
+def _check_base_url(
+    url: str,
+    source: str,
+    *,
+    path: str = _SYSTEM_ONE_PATH,
+    http: ModuleType | None = None,
+    example: str = "https://api.typesafe.ai",
+    key_hint: str = "DecisionModelConfig.api_key or the TYPESAFE_API_KEY environment variable",
+) -> None:
     """Raise ``ValueError`` unless every request can use ``url`` as its base URL.
+
+    The defaults are those of a TypeSafe System One client, described below. A client of
+    another API passes its endpoint ``path``, the HTTP library that sends its requests
+    (``http``: ``httpx``, which has the same ``URL`` and ``InvalidURL``), an ``example`` URL
+    and where its API key is set (``key_hint``).
 
     The SDK appends the endpoint path to the URL string, and its HTTP stack, ``httpx2``,
     parses the result on every request. Parsing it here once, with ``httpx2``, turns what
@@ -151,31 +166,30 @@ def _check_base_url(url: str, source: str) -> None:
     A URL with an ``@`` may hold credentials, so no message repeats it; ``httpx2``'s own
     messages never show credentials.
     """
-    import httpx2
+    if http is None:
+        import httpx2 as http
 
     shown = _shown_url(url)
     if any(char.isspace() for char in url):
         raise ValueError(f"{source} cannot contain whitespace; got {shown}")
     try:
-        request_url = httpx2.URL(url + _SYSTEM_ONE_PATH)
-    except httpx2.InvalidURL as exc:
+        request_url = http.URL(url + path)
+    except http.InvalidURL as exc:
         raise ValueError(f"{source} is not a URL HTTP requests can use: {exc}") from exc
     if request_url.scheme not in _DEFAULT_PORTS or not request_url.host:
         raise ValueError(
-            f"{source} must be an absolute http(s) URL such as 'https://api.typesafe.ai'; "
-            f"got {shown}"
+            f"{source} must be an absolute http(s) URL such as {example!r}; got {shown}"
         )
     if request_url.userinfo:
         raise ValueError(
             f"{source} cannot contain credentials (user:password@host): the HTTP layer would "
             "send them as Basic authentication in place of the API key. Authenticate with "
-            "api_key instead (DecisionModelConfig.api_key or the TYPESAFE_API_KEY "
-            "environment variable)."
+            f"api_key instead ({key_hint})."
         )
     if "?" in url or "#" in url:
         raise ValueError(
             f"{source} cannot have a query or fragment ('?' or '#'): requests go to "
-            f"{{base URL}}{_SYSTEM_ONE_PATH}, and a path appended after a query or fragment "
+            f"{{base URL}}{path}, and a path appended after a query or fragment "
             f"never reaches the endpoint; got {shown}"
         )
 
@@ -283,9 +297,33 @@ class DecisionModelConfig:
 
     Use it wherever a judge config is accepted, e.g.
     ``CriterionGrader(judge_model_config=DecisionModelConfig(model="jev-latest"))`` or
-    ``JudgeSpec(DecisionModelConfig(...), "jev")`` in an ensemble. Building the grader
-    builds the client, which needs the TypeSafe SDK (``pip install
-    'autorubric[typesafe]'``); constructing this config does not. The client's HTTP
+    ``JudgeSpec(DecisionModelConfig(...), "jev")`` in an ensemble.
+
+    The model's name says which API is asked, as a LiteLLM model name does for an LLM:
+
+    - no prefix, or ``typesafe/``: TypeSafe's System One API through the TypeSafe SDK
+      (``pip install 'autorubric[typesafe]'``), or an endpoint serving the same API at
+      ``api_base``. Key: ``TYPESAFE_API_KEY``.
+    - ``openai/``: OpenAI's Decisions API, e.g. ``"openai/gpt-6-luna"``. Key:
+      ``OPENAI_API_KEY``; ``OPENAI_BASE_URL`` replaces the default base URL.
+    - ``gemini/``: Gemini's Decisions API, e.g. ``"gemini/gemini-decision-1"``. Key:
+      ``GEMINI_API_KEY``, then ``GOOGLE_API_KEY``.
+    - ``openrouter/``: OpenRouter's Decisions API, e.g.
+      ``"openrouter/microsoft/microsoft-decision-1.1"``. Key: ``OPENROUTER_API_KEY``.
+    - ``systemone/``: a server that answers plain-JSON System One requests at
+      ``{api_base}/v1/systemone``, such as an open model served locally or remotely
+      (``examples/system_one_server.py``). ``api_base`` is required; a key is optional.
+    - any name with ``backend=``: a model run in this process.
+
+    The four prefixed APIs and ``backend`` need no extra: autorubric sends their requests
+    itself. Every field below applies to every provider unless it says otherwise, and
+    where a field's description names TypeSafe's SDK, the other clients follow the same
+    rule with their own HTTP client. The rubric is posed the same way to each; only the
+    wire format differs. Votes, confidence, cascades, mixed panels, the response cache,
+    usage and cost work alike.
+
+    Building the grader builds the client (for a TypeSafe model that needs the SDK);
+    constructing this config does not. The client's HTTP
     requests honour the environment's TLS and proxy settings (``SSL_CERT_FILE``,
     ``HTTPS_PROXY`` and the like), and settings no HTTP client can be built with (e.g. a CA
     file that does not exist) fail the grader's construction with ``ValueError``. Field names match
@@ -312,19 +350,29 @@ class DecisionModelConfig:
             Sending images needs a model that autorubric's decision-model registry
             (``decision_model_capabilities``) lists as accepting them, such as
             ``"jev-1.14.0"``, or ``capabilities`` saying it does; either is consulted only
-            for a request with images.
-        api_key: API key, sent as a bearer token. ``None`` (default) reads the
-            ``TYPESAFE_API_KEY`` environment variable, which a ``.env`` file may set, as for
-            LLM provider keys. Surrounding whitespace is stripped, as the SDK strips it, so
+            for a request with images. A name starting ``openai/``, ``gemini/``,
+            ``openrouter/`` or ``systemone/`` selects that API (see above) and sends what
+            follows the prefix; ``"typesafe/openai/x"`` sends ``"openai/x"`` to TypeSafe.
+        api_key: API key, sent as a bearer token (Gemini: as ``x-goog-api-key``). ``None``
+            (default) reads the provider's environment variable (``TYPESAFE_API_KEY``,
+            ``OPENAI_API_KEY``, ``GEMINI_API_KEY`` then ``GOOGLE_API_KEY``,
+            ``OPENROUTER_API_KEY``), which a ``.env`` file may set, as for LLM provider
+            keys. A ``systemone/`` server needs none, and sends one only when given.
+            Surrounding whitespace is stripped, as the SDK strips it, so
             a key read with its trailing newline works. Building a client without either,
             or with a key the SDK rejects (anything but printable ASCII without
             whitespace), raises ``ValueError``, so a grader fails at construction rather
             than abstaining on every item. No message repeats the key, and it is never
             recorded.
-        api_base: Base URL of a System One-compatible endpoint; requests go to
-            ``{api_base}/v1/systemone``. ``None`` (default) reads ``TYPESAFE_BASE_URL``
-            (surrounding whitespace stripped), then falls back to TypeSafe's API,
-            ``https://api.typesafe.ai``. The URL is resolved and checked once, when a client
+        api_base: Base URL of the endpoint. For TypeSafe and ``systemone/`` models requests
+            go to ``{api_base}/v1/systemone``; for the other APIs to ``{api_base}/decisions``
+            (defaults ``https://api.openai.com/v1``,
+            ``https://generativelanguage.googleapis.com/v1beta`` and
+            ``https://openrouter.ai/api/alpha``). ``None`` (default) reads
+            ``TYPESAFE_BASE_URL`` for a TypeSafe model (surrounding whitespace stripped),
+            then falls back to TypeSafe's API, ``https://api.typesafe.ai``; ``openai/``
+            reads ``OPENAI_BASE_URL``; ``systemone/`` has no default and requires it.
+            The URL is resolved and checked once, when a client
             (and so the grader) is built: the request URL is parsed with the SDK's HTTP
             stack, which refuses, e.g., a host that is not a valid internationalized domain
             name, and the URL must be absolute http(s), with no whitespace (a trailing
@@ -385,7 +433,9 @@ class DecisionModelConfig:
             ``X-TypeSafe-Runtime`` and ``X-TypeSafe-Retry-Count`` itself on every request,
             replacing any value given, so naming one of them, in any letter case, raises
             ``ValueError`` too. So does ``TypeSafe-Danger-Zone-Images``, which autorubric
-            sets itself on each request that carries images, and only on those.
+            sets itself on each request that carries images, and only on those. The other
+            clients refuse the headers they set themselves: ``Content-Type`` and the one
+            carrying the key (``Authorization``, or ``x-goog-api-key`` for Gemini).
         binary_framing: How a binary criterion is posed. The criterion's ``requirement`` is
             always sent verbatim; only the structure around it differs.
 
@@ -413,24 +463,31 @@ class DecisionModelConfig:
               included; the selected option is the verdict. It needs unique labels (they
               are the choice keys) and at most 255 options.
             - ``"score"``: an ordered scale over the non-NA options, which needs 2 to 10 of
-              them. The expected level ``s`` is snapped to level ``round(s)``, clamped to
+              them (2 to 255 for a ``gemini/`` model).
+              The expected level ``s`` is snapped to level ``round(s)``, clamped to
               the scale; ``round`` is Python's, half to even, so a level exactly halfway
               between two snaps to the even one (0.5 to 0, 1.5 to 2), whatever the
               criterion's weight sign. The NA option is not among the levels offered, so a
               Score-framed criterion cannot abstain.
 
             A criterion its framing cannot express is left out of the item's request and
-            fails alone, as a ``parse`` error; the other criteria are still asked.
+            fails alone, as a ``parse`` error; the other criteria are still asked. So does
+            a choice with an option label over 128 characters for a ``gemini/`` model. A
+            rubric with more criteria than the API takes in one request (400 for OpenAI,
+            1000 for Gemini) sends nothing, and the item fails.
         decision_threshold: Cut on P(MET) for the Noul framings, in [0, 1]. Above it the
             verdict is MET, below it UNMET; at exactly the threshold the verdict is the
             worst case for the criterion's weight sign, the same tie rule as ensemble
             aggregation. Choice and Score answers ignore it. It is not part of the cache
             key: changing it re-reads cached answers instead of asking again.
-        input_cost_per_token: Price in USD per input token, e.g. ``0.042e-6``. A request's
-            cost is its input tokens times this price. There is no built-in price table,
-            because vendor prices change: set it whenever cost matters. ``None`` (default)
-            means the cost is unknown, and the decision model then contributes nothing to a
-            report's ``completion_cost``.
+        input_cost_per_token: Price in USD per input token, e.g. ``0.042e-6``. When set, a
+            request's cost is its input tokens times this price, for every provider.
+            ``None`` (default) leaves the cost to the provider's own source: OpenRouter
+            reports each request's cost, and OpenAI and Gemini requests are priced from
+            LiteLLM's price map (the model's Decisions prices, cached tokens at their own
+            rates). A TypeSafe, ``systemone/`` or ``backend`` model has no such source, so
+            its cost is then unknown and it contributes nothing to a report's
+            ``completion_cost``: set the price whenever cost matters.
         capabilities: What the model accepts, declared on the config: an entry of the same
             shape as one in autorubric's decision-model registry
             (``decision_model_capabilities``), e.g. ``{"provider": "acme", "images": True,
@@ -445,7 +502,22 @@ class DecisionModelConfig:
             (``image_formats`` as a list), so the config still pickles and compares. Like
             the registry, it is read only for a request that would carry images: images
             are fitted into its limits, and those limits are part of such a request's cache
-            key. An experiment's manifest records it when set.
+            key. An experiment's manifest records it when set. The image limits are
+            optional (one left out is not enforced), and the flags ``"audio"``, ``"video"``
+            and ``"pdf"`` say which other media the model takes (default ``False``).
+        backend: A model run in this process, as a callable
+            ``backend(state, questions, *, assets=None)`` returning (or, as a coroutine
+            function, resolving to) ``{"answers": {...}, "usage": {"input_tokens": ...,
+            "output_tokens": ...}}`` in the System One schema. ``questions`` maps each
+            question id to ``{"type": "noul" | "choice" | "score", "instructions": ...,
+            "criteria": ...}``; ``assets`` is passed only for a submission holding media,
+            mapping each reference in the state (``<image:{sha256}>``) to ``{"type",
+            "format", "data_base64"}``. ``model`` is then a label: it names the judge in
+            the manifest and the cache key, so with ``cache_enabled``
+            two different backends need different ``model`` names. One call runs at a time unless
+            ``max_parallel_requests`` says otherwise. It cannot be combined with
+            ``api_base``, ``api_key``, ``extra_headers`` or a provider prefix, and it is
+            not part of the config's equality or its manifest entry.
 
     Examples:
         >>> jev = DecisionModelConfig(model="jev-latest", cache_enabled=True)
@@ -453,6 +525,12 @@ class DecisionModelConfig:
         ...     model="my-org/rubric-dm-7b",
         ...     api_base="https://xyz.endpoints.huggingface.cloud",
         ...     api_key="hf_...",
+        ... )
+        >>> luna = DecisionModelConfig(model="openai/gpt-6-luna")
+        >>> gemini = DecisionModelConfig(model="gemini/gemini-decision-1")
+        >>> microsoft = DecisionModelConfig(model="openrouter/microsoft/microsoft-decision-1.1")
+        >>> served = DecisionModelConfig(
+        ...     model="systemone/LiquidAI/d1-omni-600M", api_base="http://localhost:8000"
         ... )
         >>> with_images = DecisionModelConfig(
         ...     model="my-org/rubric-dm-7b",
@@ -484,6 +562,7 @@ class DecisionModelConfig:
     decision_threshold: float = 0.5
     input_cost_per_token: float | None = None
     capabilities: Mapping[str, Any] | None = None
+    backend: Callable[..., Any] | None = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
         """Validate the configuration.
@@ -498,10 +577,38 @@ class DecisionModelConfig:
         name = type(self).__name__
         if not isinstance(self.model, str) or not self.model:
             raise ValueError(f"{name}.model is required and cannot be empty")
-        if not _api_model_id(self.model):
+        provider, api_id = _split_model(self.model)
+        if not api_id:
             raise ValueError(
                 f"{name}.model {self.model!r} names no model after its provider prefix, "
                 'e.g. "typesafe/jev-1.14.0"'
+            )
+        if self.backend is not None:
+            if not callable(self.backend):
+                raise ValueError(
+                    f"{name}.backend must be a callable taking (state, questions) and "
+                    f"returning the System One answers; got {self.backend!r}"
+                )
+            given = [
+                setting
+                for setting, value in (
+                    ("api_base", self.api_base),
+                    ("api_key", self.api_key),
+                    ("extra_headers", self.extra_headers or None),
+                )
+                if value is not None
+            ]
+            if api_id != self.model:
+                given.append(f'a "{provider}/" provider prefix on model')
+            if given:
+                raise ValueError(
+                    f"{name}.backend runs the model in this process, so it cannot be combined "
+                    f"with {', '.join(given)}: those configure an HTTP endpoint"
+                )
+        elif provider == _SYSTEM_ONE_SERVER and self.api_base is None:
+            raise ValueError(
+                f'{name}.model {self.model!r} names a System One server ("{provider}/"), so '
+                f"{name}.api_base must give its base URL, e.g. 'http://localhost:8000'"
             )
         if self.binary_framing not in get_args(BinaryFraming):
             raise ValueError(
@@ -568,6 +675,21 @@ class DecisionModelConfig:
 _TYPESAFE_PROVIDER = "typesafe"
 """The provider of TypeSafe's models; ``"typesafe/"`` may prefix their ids (``_api_model_id``)."""
 
+_SYSTEM_ONE_SERVER = "systemone"
+"""The provider of a System One model served over plain JSON, at ``api_base``."""
+
+_LOCAL_PROVIDER = "local"
+"""The provider a judge whose ``DecisionModelConfig.backend`` runs the model in this process
+is recorded under. It is not a model prefix."""
+
+_PROVIDER_PREFIXES = (_TYPESAFE_PROVIDER, "openai", "gemini", "openrouter", _SYSTEM_ONE_SERVER)
+"""The providers ``DecisionModelConfig.model`` may name before a ``/``, as LiteLLM names an
+LLM's: whose API the judge calls. A model without one of them is TypeSafe's."""
+
+_MEDIA_FLAGS = ("audio", "video", "pdf")
+"""The optional capability flags, one per kind of media other than images, each ``true`` for
+a model that accepts that kind. Absent means ``false``."""
+
 _REGISTRY_RESOURCE: Traversable = (
     importlib.resources.files("autorubric") / "data" / "decision_models.json"
 )
@@ -585,18 +707,40 @@ _IMAGE_LIMIT_KEYS = (
     "max_image_bytes",
     "max_request_bytes",
 )
-"""The keys an entry whose model accepts images has, and only such an entry."""
+"""The keys only an entry whose model accepts images may have: the images it accepts. Each is
+optional; a limit an entry does not give is not enforced (``image_formats`` then is PNG and
+JPEG, the formats an image can be sent in)."""
+
+
+def _split_model(model: str) -> tuple[str, str]:
+    """``model`` as ``(provider, id sent to the API)``.
+
+    ``DecisionModelConfig.model`` may name its provider first, as LiteLLM names an LLM's:
+    ``"openai/gpt-6-luna"`` is OpenAI's ``"gpt-6-luna"``. Only one leading prefix, and only
+    one of ``_PROVIDER_PREFIXES``, is read as a provider; a model without one is TypeSafe's
+    and is sent as it is, so ``"my-org/rubric-dm-7b"`` on a self-hosted System One endpoint
+    keeps its whole id. A TypeSafe-served model whose own id starts with another provider's
+    name is written with the TypeSafe prefix (``"typesafe/openai/x"`` sends ``"openai/x"``).
+    """
+    prefix, slash, rest = model.partition("/")
+    if slash and prefix in _PROVIDER_PREFIXES:
+        return prefix, rest
+    return _TYPESAFE_PROVIDER, model
 
 
 def _api_model_id(model: str) -> str:
-    """``model`` as sent to the API: without its optional ``typesafe/`` provider prefix.
+    """``model`` as sent to the API: without its optional provider prefix (``_split_model``).
 
-    ``DecisionModelConfig.model`` may name a TypeSafe model with its provider first, as
-    LiteLLM names an LLM (``"typesafe/jev-1.14.0"``), or by its bare id (``"jev-1.14.0"``);
-    the API takes the bare id. Only one leading ``typesafe/`` is removed; any other string is
-    returned as it is.
+    ``"typesafe/jev-1.14.0"`` and ``"jev-1.14.0"`` both send ``"jev-1.14.0"``; a string
+    without a known provider prefix is returned as it is.
     """
-    return model.removeprefix(f"{_TYPESAFE_PROVIDER}/")
+    return _split_model(model)[1]
+
+
+def _provider(config: DecisionModelConfig) -> str:
+    """Whose API a judge configured by ``config`` calls: ``"local"`` for one whose
+    ``backend`` runs the model in this process, else its model's provider (``_split_model``)."""
+    return _LOCAL_PROVIDER if config.backend is not None else _split_model(config.model)[0]
 
 
 def _object_without_repeated_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -617,14 +761,16 @@ def _checked_capabilities(entry: object, malformed: Callable[[str], ValueError])
 
     The rules a packaged registry entry and ``DecisionModelConfig.capabilities`` share: a
     mapping with a non-empty ``provider`` string, a ``bool`` ``images`` and optionally a
-    ``notes`` string; an entry with ``images: true`` also has every key of
-    ``_IMAGE_LIMIT_KEYS``, and only such an entry has them: ``image_formats``, a list of
-    ``"png"`` and ``"jpeg"`` (System One's names, the formats an image can be sent in),
-    each at most once; and the integers >= 1 ``min_side_px`` <= ``max_side_px`` and
-    ``max_image_bytes`` <= ``max_request_bytes``. Any other key is refused, so a misspelled
-    limit cannot go unread. ``image_formats`` may also be a tuple, as in an entry
-    ``decision_model_capabilities`` hands out (JSON never gives one); the copy holds it as
-    a list, so the copy is JSON's shape (``_read_only_capabilities`` hands it out).
+    ``notes`` string and the ``bool`` flags ``audio``, ``video`` and ``pdf`` (``_MEDIA_FLAGS``;
+    absent means the model does not take that kind). An entry with ``images: true`` may
+    also give any of ``_IMAGE_LIMIT_KEYS``, and only such an entry may: ``image_formats``,
+    a list of ``"png"`` and ``"jpeg"`` (System One's names, the formats an image can be
+    sent in), each at most once; and the integers >= 1 ``min_side_px`` <= ``max_side_px``
+    and ``max_image_bytes`` <= ``max_request_bytes``. A limit left out is not enforced: an
+    API that documents no pixel or byte limit has none to state. Any other key is refused,
+    so a misspelled limit cannot go unread. ``image_formats`` may also be a tuple, as in an
+    entry ``decision_model_capabilities`` hands out (JSON never gives one); the copy holds
+    it as a list, so the copy is JSON's shape (``_read_only_capabilities`` hands it out).
 
     Args:
         entry: The entry to check.
@@ -642,17 +788,23 @@ def _checked_capabilities(entry: object, malformed: Callable[[str], ValueError])
     images = entry.get("images")
     if not isinstance(images, bool):
         raise malformed(f'"images" must be true or false; got {images!r}')
-    allowed = {"provider", "images", "notes", *(_IMAGE_LIMIT_KEYS if images else ())}
+    allowed = {
+        "provider",
+        "images",
+        "notes",
+        *_MEDIA_FLAGS,
+        *(_IMAGE_LIMIT_KEYS if images else ()),
+    }
     unknown = sorted(set(entry) - allowed, key=str)
     if unknown:
         raise malformed(f"unknown keys {unknown!r} (an entry can have {sorted(allowed)!r})")
     if not isinstance(entry.get("notes", ""), str):
         raise malformed(f'"notes" must be a string; got {entry["notes"]!r}')
+    for flag in _MEDIA_FLAGS:
+        if not isinstance(entry.get(flag, False), bool):
+            raise malformed(f'"{flag}" must be true or false; got {entry[flag]!r}')
     checked = dict(entry)
-    if images:
-        missing = [key for key in _IMAGE_LIMIT_KEYS if key not in entry]
-        if missing:
-            raise malformed(f"it accepts images, so it needs {missing!r}")
+    if "image_formats" in entry:
         formats = entry["image_formats"]
         if not (
             isinstance(formats, (list, tuple))
@@ -664,15 +816,15 @@ def _checked_capabilities(entry: object, malformed: Callable[[str], ValueError])
                 '"image_formats" must be a non-empty list of "png" and "jpeg", each at '
                 f"most once; got {formats!r}"
             )
-        for key in _IMAGE_LIMIT_KEYS[1:]:
-            value = entry[key]
-            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-                raise malformed(f'"{key}" must be an integer >= 1; got {value!r}')
-        if entry["min_side_px"] > entry["max_side_px"]:
-            raise malformed('"min_side_px" is over "max_side_px"')
-        if entry["max_image_bytes"] > entry["max_request_bytes"]:
-            raise malformed('"max_image_bytes" is over "max_request_bytes"')
         checked["image_formats"] = list(formats)
+    for key in _IMAGE_LIMIT_KEYS[1:]:
+        value = entry.get(key, 1)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise malformed(f'"{key}" must be an integer >= 1; got {value!r}')
+    if entry.get("min_side_px", 1) > entry.get("max_side_px", math.inf):
+        raise malformed('"min_side_px" is over "max_side_px"')
+    if entry.get("max_image_bytes", 1) > entry.get("max_request_bytes", math.inf):
+        raise malformed('"max_image_bytes" is over "max_request_bytes"')
     return checked
 
 
@@ -710,12 +862,19 @@ def _checked_registry(data: object, source: str) -> Mapping[str, Mapping[str, An
                 f"The decision-model registry {source} has a malformed entry {model!r}: {problem}"
             )
 
-        if not model or _api_model_id(model) != model:
+        provider, api_id = _split_model(model)
+        if not api_id or model.startswith(f"{_TYPESAFE_PROVIDER}/"):
             raise malformed(
-                f"an entry is keyed by the model id as sent to the API, without a "
-                f'"{_TYPESAFE_PROVIDER}/" prefix'
+                f"a TypeSafe model's entry is keyed by the model id as sent to the API, "
+                f'without a "{_TYPESAFE_PROVIDER}/" prefix'
             )
-        entries[model] = _read_only_capabilities(_checked_capabilities(entry, malformed))
+        checked = _checked_capabilities(entry, malformed)
+        if api_id != model and checked["provider"] != provider:
+            raise malformed(
+                f'its key names the provider "{provider}", so its "provider" must be '
+                f'"{provider}"; got {checked["provider"]!r}'
+            )
+        entries[model] = _read_only_capabilities(checked)
     return MappingProxyType(entries)
 
 
@@ -771,7 +930,9 @@ def decision_model_capabilities(model: str) -> Mapping[str, Any] | None:
         ValueError: If the registry file is malformed, naming the file and the entry. It is
             read and checked on the first call.
     """
-    api_id = _api_model_id(model)
+    provider, api_id = _split_model(model)
+    if provider != _TYPESAFE_PROVIDER:
+        return _decision_model_registry().get(model)
     entry = _decision_model_registry().get(api_id)
     if entry is None or (api_id != model and entry["provider"] != _TYPESAFE_PROVIDER):
         return None
@@ -878,6 +1039,9 @@ def _canonical_json(value: object) -> str:
 # Images: fitting each image into the envelope System One accepts
 # =============================================================================
 
+_DEFAULT_IMAGE_FORMATS = ("png", "jpeg")
+"""The formats a model accepts when its capabilities give no ``image_formats``."""
+
 _SYSTEM_ONE_FORMATS = {"PNG": "png", "JPEG": "jpeg"}
 """System One's names for the image formats it reads, by Pillow's format names. A JPEG
 holding several pictures (Pillow's ``"MPO"``) is not among them: it is re-encoded as its
@@ -902,7 +1066,7 @@ def _sdk_image_type(typesafe: ModuleType) -> type[AssetImage]:
 
 
 def _system_one_size(
-    width: int, height: int, *, min_side: int, max_side: int
+    width: int, height: int, *, min_side: int, max_side: float
 ) -> tuple[int, int, int, int]:
     """The size an image of ``width`` x ``height`` pixels is sent at.
 
@@ -939,7 +1103,7 @@ def _system_one_size(
         rounded = max(round(exact), 1)
         if rounded < min_side < exact + 1 and scale != 1.0:
             rounded = min_side  # short of the minimum by rounding alone
-        return min(rounded, max_side)
+        return int(min(rounded, max_side))
 
     new_width, new_height = scaled(width), scaled(height)
     return new_width, new_height, max(new_width, min_side), max(new_height, min_side)
@@ -955,10 +1119,10 @@ def _passes_through(
     baseline (not progressive) in mode L or RGB, with every side within the envelope's
     bounds, and at most ``envelope["max_image_bytes"]`` bytes.
     """
-    min_side, max_side = envelope["min_side_px"], envelope["max_side_px"]
+    min_side, max_side = envelope.get("min_side_px", 1), envelope.get("max_side_px", math.inf)
     return (
         system_one_format is not None
-        and system_one_format in envelope["image_formats"]
+        and system_one_format in envelope.get("image_formats", _DEFAULT_IMAGE_FORMATS)
         and not getattr(opened, "is_animated", False)
         and opened.getexif().get(ExifTags.Base.Orientation, 1) == 1
         and (
@@ -966,11 +1130,24 @@ def _passes_through(
             or (not opened.info.get("progressive") and opened.mode in ("L", "RGB"))
         )
         and all(min_side <= side <= max_side for side in opened.size)
-        and size <= envelope["max_image_bytes"]
+        and size <= envelope.get("max_image_bytes", math.inf)
     )
 
 
-def _fit_for_system_one(image: Image, *, envelope: Mapping[str, Any]) -> tuple[bytes, str]:
+def _encode_image(frame: pil_image.Image, target: str) -> bytes:
+    """``frame`` encoded as ``target`` (``"png"`` or ``"jpeg"``) with Pillow's default encoder
+    settings and JPEG quality 95: what ``typesafe_sdk.Image.from_pil`` does, without the SDK."""
+    buffer = io.BytesIO()
+    frame.save(buffer, format=target, quality=95)
+    return buffer.getvalue()
+
+
+def _fit_for_system_one(
+    image: Image,
+    *,
+    envelope: Mapping[str, Any],
+    encode: Callable[[pil_image.Image, str], bytes] | None = None,
+) -> tuple[bytes, str]:
     """``image`` as it is sent to System One: its bytes and format (``"png"`` or ``"jpeg"``).
 
     An image System One takes as it is (``_passes_through``) is sent as its original bytes,
@@ -996,7 +1173,11 @@ def _fit_for_system_one(image: Image, *, envelope: Mapping[str, Any]) -> tuple[b
         image: The image.
         envelope: The images the model accepts: the judge's capabilities
             (``_judge_capabilities``), of which ``image_formats``,
-            ``min_side_px``, ``max_side_px`` and ``max_image_bytes`` are read.
+            ``min_side_px``, ``max_side_px`` and ``max_image_bytes`` are read. A limit it
+            does not give is not enforced: any side length, any size, PNG and JPEG.
+        encode: Encodes a fitted Pillow image as ``"png"`` or ``"jpeg"``. ``None``
+            (default) uses the TypeSafe SDK's ``Image.from_pil``; a client of another API
+            passes ``_encode_image``, which encodes alike without the SDK.
 
     Raises:
         ImportError: If an image needs re-encoding and the installed TypeSafe SDK has no
@@ -1032,7 +1213,7 @@ def _fit_for_system_one(image: Image, *, envelope: Mapping[str, Any]) -> tuple[b
         frame = frame.convert("RGBA")
     elif frame.mode not in ("L", "RGB"):
         frame = frame.convert("L" if frame.mode == "1" else "RGB")
-    formats = envelope["image_formats"]
+    formats = envelope.get("image_formats", _DEFAULT_IMAGE_FORMATS)
     wanted = (
         "png"
         if source_format in ("PNG", "GIF", "WEBP") or lossless or frame.mode == "RGBA"
@@ -1050,7 +1231,9 @@ def _fit_for_system_one(image: Image, *, envelope: Mapping[str, Any]) -> tuple[b
         frame = flattened
 
     new_width, new_height, canvas_width, canvas_height = _system_one_size(
-        *frame.size, min_side=envelope["min_side_px"], max_side=envelope["max_side_px"]
+        *frame.size,
+        min_side=envelope.get("min_side_px", 1),
+        max_side=envelope.get("max_side_px", math.inf),
     )
     if (new_width, new_height) != frame.size:
         frame = frame.resize((new_width, new_height), pil_image.Resampling.LANCZOS)
@@ -1060,8 +1243,11 @@ def _fit_for_system_one(image: Image, *, envelope: Mapping[str, Any]) -> tuple[b
         canvas.paste(frame, ((canvas_width - new_width) // 2, (canvas_height - new_height) // 2))
         frame = canvas
 
-    encoded = cast(bytes, _sdk_image_type(_import_typesafe_sdk()).from_pil(frame, target).data)
-    if len(encoded) > envelope["max_image_bytes"]:
+    if encode is None:
+        encoded = cast(bytes, _sdk_image_type(_import_typesafe_sdk()).from_pil(frame, target).data)
+    else:
+        encoded = encode(frame, target)
+    if len(encoded) > envelope.get("max_image_bytes", math.inf):
         raise ValueError(
             f"{image!r} cannot be sent to a decision model: fitted to "
             f"{canvas_width} x {canvas_height} pixels it is still {len(encoded)} bytes, over "
@@ -1070,7 +1256,133 @@ def _fit_for_system_one(image: Image, *, envelope: Mapping[str, Any]) -> tuple[b
     return encoded, target
 
 
-class DecisionModelClient:
+def _envelope_key(envelope: Mapping[str, Any]) -> dict[str, Any]:
+    """The part of ``envelope`` a cache key names: the image limits it gives
+    (``_IMAGE_LIMIT_KEYS``, in that order), which decide how each image is fitted."""
+    return {key: envelope[key] for key in _IMAGE_LIMIT_KEYS if key in envelope}
+
+
+class _DecisionClient(abc.ABC):
+    """What ``CriterionGrader`` needs of a decision-model judge's client, whichever API
+    serves the model.
+
+    A decision-model judge grades an item in five steps, each a method here, so the grader
+    never depends on one API's request or response types:
+
+    1. ``pose`` turns the effective rubric into the API's questions, one per criterion.
+    2. ``prepare_assets`` turns the item's images into what the API is sent
+       (``check_sends_images`` says beforehand whether it can be sent any; ``assets_size``
+       measures them for the model's limit on a request).
+    3. ``ask`` sends the one request and returns the API's response.
+    4. ``answers`` reads the response's answers, each in the form ``answer_to_report``
+       reads, keyed by question id.
+    5. ``token_usage`` and ``completion_cost`` read what the request used and cost.
+
+    A subclass is the client of one API. It resolves and checks its credentials when it is
+    built, so a misconfigured judge fails the grader's construction, never every item.
+    This class holds what no API changes: the configuration, the ``cache_namespace`` and the
+    on-disk response cache.
+    """
+
+    media_kinds: ClassVar[frozenset[str]] = frozenset({"image"})
+    """The kinds of media (``Media.kind``) this client's API can be sent. To be sent a kind,
+    a model must also accept it (its capabilities)."""
+
+    def __init__(self, config: DecisionModelConfig, *, cache_namespace: str | None = None) -> None:
+        """Keep ``config`` and ``cache_namespace``; the cache is opened on first use, or by
+        a subclass once its own construction has succeeded (``_ensure_cache``)."""
+        self.config = config
+        self._cache_namespace = cache_namespace
+        self._cache: diskcache.Cache | None = None
+
+    @property
+    @abc.abstractmethod
+    def host(self) -> str | None:
+        """Host of the endpoint the client sends to (with any non-default port), recorded in
+        an experiment's manifest; never credentials."""
+
+    @abc.abstractmethod
+    def pose(
+        self, rubric: Sequence[Criterion], state: Mapping[str, object]
+    ) -> tuple[dict[str, Any], dict[int, ValueError]]:
+        """Pose every criterion of the effective rubric, for one request.
+
+        Returns:
+            ``(questions, errors)``: the API's questions keyed by
+            ``question_id(criterion_idx)`` in rubric order, and a ``ValueError`` per
+            criterion index that could not be posed, which fails alone (``parse``). When
+            ``questions`` is empty there is nothing to send.
+        """
+
+    @abc.abstractmethod
+    def check_sends_images(self) -> None:
+        """Raise, marked as a configuration error (``_configuration_error``), if this client
+        cannot send images at all, whatever the model accepts."""
+
+    @abc.abstractmethod
+    def prepare_assets(
+        self, images: Mapping[str, Image], *, envelope: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """What the API is sent for ``images``, under the same keys, each fitted into
+        ``envelope`` (the judge's capabilities). CPU work: call it off the event loop."""
+
+    @abc.abstractmethod
+    def assets_size(self, assets: Mapping[str, Any]) -> int:
+        """The bytes ``assets`` (from ``prepare_assets``) hold together, as they are sent."""
+
+    @abc.abstractmethod
+    async def ask(
+        self,
+        state: Any,
+        questions: Mapping[str, Any],
+        *,
+        assets: Mapping[str, Any] | None = None,
+        envelope: Mapping[str, Any] | None = None,
+    ) -> Any:
+        """Send one request, ``questions`` (from ``pose``) about ``state``, with ``assets``
+        (from ``prepare_assets``, fitted into ``envelope``) when the state refers to any,
+        and return the API's response. A failed request raises; ``classify_grading_error``
+        routes the exception."""
+
+    @abc.abstractmethod
+    def answers(self, response: Any) -> Mapping[str, Any]:
+        """The answers of a response from ``ask``, keyed by question id, each in the form
+        ``answer_to_report`` reads: its ``type`` (``"noul"``, ``"choice"`` or ``"score"``)
+        and that type's fields."""
+
+    @staticmethod
+    @abc.abstractmethod
+    def token_usage(response: Any) -> TokenUsage:
+        """Token usage of a response from ``ask``."""
+
+    @abc.abstractmethod
+    def completion_cost(self, response: Any) -> float | None:
+        """Cost in USD of a response from ``ask``, or ``None`` when it is unknown."""
+
+    def _ensure_cache(self) -> diskcache.Cache:
+        """The response cache, opened on first use."""
+        if self._cache is None:
+            self._cache = _open_response_cache(self.config.cache_dir)
+        return self._cache
+
+    def close(self) -> None:
+        """Close the on-disk cache, releasing its file handles.
+
+        Mirrors ``LLMClient.close``: call it when done so the cache directory can be
+        removed (Windows refuses to delete open files). Safe without a cache.
+        """
+        if self._cache is not None:
+            self._cache.close()
+            self._cache = None
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self.close()
+
+
+class DecisionModelClient(_DecisionClient):
     """Client for a System One-compatible decision model; the counterpart of ``LLMClient``.
 
     Wraps the SDK's ``AsyncTypeSafeClient`` and adds what AutoRubric gives every judge: a
@@ -1125,8 +1437,7 @@ class DecisionModelClient:
                 this environment (e.g. an ``SSL_CERT_FILE`` that names a missing file, or a
                 SOCKS proxy without the ``socksio`` package), chained to the error it raised.
         """
-        self.config = config
-        self._cache_namespace = cache_namespace
+        super().__init__(config, cache_namespace=cache_namespace)
         self._typesafe = _import_typesafe_sdk()
         constants = self._typesafe.constants
 
@@ -1192,9 +1503,8 @@ class DecisionModelClient:
             asyncio.AbstractEventLoop, tuple[AsyncTypeSafeClient, asyncio.Semaphore, int]
         ] = weakref.WeakKeyDictionary()
 
-        self._cache: diskcache.Cache | None = None
         if config.cache_enabled:
-            self._cache = _open_response_cache(config.cache_dir)
+            self._ensure_cache()
 
     @property
     def base_url(self) -> str:
@@ -1210,6 +1520,40 @@ class DecisionModelClient:
     def rate_limit_key(self) -> str:
         """The ``RateLimitPool`` bucket: ``decision-model@<host>``, shared by the host's models."""
         return f"decision-model@{self._host}"
+
+    def pose(
+        self, rubric: Sequence[Criterion], state: Mapping[str, object]
+    ) -> tuple[dict[str, Question], dict[int, ValueError]]:
+        """The rubric's System One questions (``build_questions`` under this config)."""
+        return build_questions(rubric, self.config, state)
+
+    def check_sends_images(self) -> None:
+        """Raise if the installed TypeSafe SDK cannot send images (``_sdk_image_type``).
+
+        Raises:
+            ImportError: Marked as a configuration error, if the SDK has no ``Image``
+                (before 0.7.5).
+        """
+        _sdk_image_type(self._typesafe)
+
+    def assets_size(self, assets: Mapping[str, AssetImage]) -> int:
+        """The fitted bytes ``assets`` hold together (each holds its own, ``prepare_assets``)."""
+        return sum(len(cast(bytes, asset.data)) for asset in assets.values())
+
+    async def ask(
+        self,
+        state: JSONContent,
+        questions: Mapping[str, Question],
+        *,
+        assets: Mapping[str, AssetImage] | None = None,
+        envelope: Mapping[str, Any] | None = None,
+    ) -> SystemOneResponse:
+        """One System One request (``system_one``), cached as ``config.cache_enabled`` says."""
+        return await self.system_one(state, questions, assets=assets, envelope=envelope)
+
+    def answers(self, response: SystemOneResponse) -> Mapping[str, Answer]:
+        """The response's answers, the SDK's own ``Answer`` objects."""
+        return response.answers
 
     async def system_one(
         self,
@@ -1355,7 +1699,7 @@ class DecisionModelClient:
             parts.append(
                 {
                     "assets": sorted(assets),
-                    "envelope": {key: envelope[key] for key in _IMAGE_LIMIT_KEYS},
+                    "envelope": _envelope_key(envelope),
                 }
             )
         if self._cache_namespace is not None:
@@ -1394,6 +1738,14 @@ class DecisionModelClient:
         """
         if not images:
             return {}
+        for image in images.values():
+            if image.kind != "image":
+                raise _configuration_error(
+                    ValueError(
+                        f"{image!r} cannot be sent to {self.config.model!r}: the TypeSafe "
+                        "client sends images only"
+                    )
+                )
         asset_type = _sdk_image_type(self._typesafe)
         return {
             reference: asset_type(_fit_for_system_one(image, envelope=envelope)[0])
@@ -1485,29 +1837,6 @@ class DecisionModelClient:
                 except Exception:
                     logger.warning("Closing a decision-model SDK client failed", exc_info=True)
 
-    def _ensure_cache(self) -> diskcache.Cache:
-        """The response cache, opened on first use."""
-        if self._cache is None:
-            self._cache = _open_response_cache(self.config.cache_dir)
-        return self._cache
-
-    def close(self) -> None:
-        """Close the on-disk cache, releasing its file handles.
-
-        Mirrors ``LLMClient.close``: call it when done so the cache directory can be
-        removed (Windows refuses to delete open files). Safe without a cache. SDK clients
-        need no closing here; each is closed when its last request finishes.
-        """
-        if self._cache is not None:
-            self._cache.close()
-            self._cache = None
-
-    def __enter__(self) -> DecisionModelClient:
-        return self
-
-    def __exit__(self, *exc_info: object) -> None:
-        self.close()
-
 
 # =============================================================================
 # Framing: the shared state and one question per criterion
@@ -1518,6 +1847,9 @@ _MAX_CHOICE_OPTIONS = 255
 
 _MIN_SCORE_LEVELS, _MAX_SCORE_LEVELS = 2, 10
 """Fewest and most levels one Score question may offer (a System One API limit)."""
+
+_GEMINI_MAX_SCORE_LEVELS = 255
+"""Most levels one Score question may offer under Gemini's Decisions API."""
 
 _BINARY_VERDICTS = (CriterionVerdict.MET, CriterionVerdict.UNMET, CriterionVerdict.CANNOT_ASSESS)
 """The verdicts a binary Choice question offers, in the order it offers them."""
@@ -1542,13 +1874,14 @@ def _asset_reference(image: Image) -> str:
     The reference is the full SHA-256 of the image's bytes (``Image.digest``), so it is the
     same on every run, and the same for an image that occurs twice. The request sends the
     image as the asset of that name (``state_images``); System One finds the reference
-    anywhere inside a string of the state.
+    anywhere inside a string of the state. Other media are named by their kind
+    (``Media.kind``): ``<audio:{sha256}>``, ``<video:{sha256}>``, ``<pdf:{sha256}>``.
 
     Raises:
         OSError: If a file-backed image that does not hold its bytes cannot be read.
         ValueError: If that file is not a supported image.
     """
-    return f"<image:{image.digest}>"
+    return f"<{image.kind}:{image.digest}>"
 
 
 def _state_text(content: Content) -> str:
@@ -1661,14 +1994,18 @@ def _question_kind(criterion: Criterion, config: DecisionModelConfig) -> _Questi
     return "choice"
 
 
-def _framed_instructions(requirement: str, state: Mapping[str, object]) -> str:
+def _framed_instructions(
+    requirement: str, state: Mapping[str, object], outcomes: tuple[str, str] | None = None
+) -> str:
     """Framed instructions for a binary criterion: task, context sentences, criterion.
 
     The task sentence names the judged state field (``submission``, or ``output`` when the
     state splits a structured submission); each optional state field the judgment depends
     on adds its usage sentence, in state order (``guidelines``, then
     ``reference_submission``); the requirement comes last, verbatim, after the
-    ``"Criterion: "`` label. Every sentence is a ``prompts.py`` constant.
+    ``"Criterion: "`` label. Every sentence is a ``prompts.py`` constant. ``outcomes``, the
+    definitions of the yes and no outcomes, adds a sentence stating them before the
+    criterion, for an API whose yes/no question has no fields for them.
     """
     structured = "output" in state
     sentences = [
@@ -1681,6 +2018,9 @@ def _framed_instructions(requirement: str, state: Mapping[str, object]) -> str:
     if "reference_submission" in state:
         judged = "output" if structured else "submission"
         sentences.append(DECISION_MODEL_REFERENCE_INSTRUCTION.format(judged=judged))
+    if outcomes is not None:
+        met, unmet = outcomes
+        sentences.append(DECISION_MODEL_OUTCOMES_INSTRUCTION.format(met=met, unmet=unmet))
     sentences.append(DECISION_MODEL_CRITERION_PREFIX + requirement)
     return " ".join(sentences)
 
@@ -1711,20 +2051,87 @@ def _choice_labels(criterion: Criterion) -> list[str]:
     return labels
 
 
-def _score_levels(criterion: Criterion) -> list[int]:
+def _max_score_levels(config: DecisionModelConfig) -> int:
+    """Most levels one Score question may offer the model ``config`` names: 255 for Gemini's
+    Decisions API, else 10 (System One, and OpenAI's Decisions API)."""
+    return _GEMINI_MAX_SCORE_LEVELS if _provider(config) == "gemini" else _MAX_SCORE_LEVELS
+
+
+def _score_levels(criterion: Criterion, max_levels: int = _MAX_SCORE_LEVELS) -> list[int]:
     """Original option indices of a criterion's Score levels: its non-NA options, in order.
 
     Raises:
         ValueError: If the number of non-NA options is outside what one Score question may
-            offer.
+            offer (``_MIN_SCORE_LEVELS`` to ``max_levels``).
     """
     levels = [i for i, option in enumerate(criterion.options or []) if not option.na]
-    if not _MIN_SCORE_LEVELS <= len(levels) <= _MAX_SCORE_LEVELS:
+    if not _MIN_SCORE_LEVELS <= len(levels) <= max_levels:
         raise ValueError(
             f"the criterion has {len(levels)} non-NA levels, and a Score question takes "
-            f"{_MIN_SCORE_LEVELS} to {_MAX_SCORE_LEVELS}"
+            f"{_MIN_SCORE_LEVELS} to {max_levels}"
         )
     return levels
+
+
+def _question_spec(
+    criterion: Criterion,
+    config: DecisionModelConfig,
+    state: Mapping[str, object],
+) -> dict[str, Any]:
+    """One criterion of the effective rubric as a question, in no API's own types.
+
+    The spec is a plain dict in the System One question schema, which every decision-model
+    API's questions can be written from: ``"type"`` (``"noul"``, ``"choice"`` or
+    ``"score"``, as ``_question_kind`` says), ``"instructions"``, and ``"criteria"``:
+
+    - ``"noul"``: ``None`` for the bare framing, else ``{"true": ..., "false": ...}``, the
+      definitions of the yes and no outcomes.
+    - ``"choice"``: the option keys mapped to their descriptions (``None`` for an option
+      with none), in the order offered.
+    - ``"score"``: the level labels, lowest first.
+
+    ``build_question`` documents what each framing puts in them.
+
+    Raises:
+        ValueError: If the question cannot express the criterion (``_choice_labels``,
+            ``_score_levels``).
+    """
+    kind = _question_kind(criterion, config)
+    requirement = criterion.requirement
+    if criterion.options is not None:
+        if kind == "score":
+            levels = _score_levels(criterion, _max_score_levels(config))
+            labels = [criterion.options[i].label for i in levels]
+            return {"type": kind, "instructions": requirement, "criteria": labels}
+        return {
+            "type": kind,
+            "instructions": requirement,
+            "criteria": dict.fromkeys(_choice_labels(criterion)),
+        }
+    if config.binary_framing == "noul":
+        return {"type": kind, "instructions": requirement, "criteria": None}
+    negative = criterion.weight < 0
+    met = NEGATIVE_MET_DEFINITION if negative else MET_DEFINITION
+    unmet = NEGATIVE_UNMET_DEFINITION if negative else UNMET_DEFINITION
+    if kind == "noul":
+        # OpenAI's predicate has no fields for the outcomes' definitions: its instructions
+        # state them.
+        in_instructions = (met, unmet) if _provider(config) == "openai" else None
+        instructions = _framed_instructions(requirement, state, in_instructions)
+        return {
+            "type": kind,
+            "instructions": instructions,
+            "criteria": {"true": met, "false": unmet},
+        }
+    definitions = (met, unmet, CANNOT_ASSESS_DEFINITION)
+    return {
+        "type": kind,
+        "instructions": _framed_instructions(requirement, state),
+        "criteria": {
+            verdict.value: definition
+            for verdict, definition in zip(_BINARY_VERDICTS, definitions, strict=True)
+        },
+    }
 
 
 def build_question(
@@ -1762,7 +2169,7 @@ def build_question(
         state: The item's state, from ``build_state``. Only which fields it holds matters.
 
     Returns:
-        The SDK question object.
+        The SDK question object, built from the criterion's ``_question_spec``.
 
     Raises:
         ValueError: If the question cannot express the criterion: repeated option labels
@@ -1771,32 +2178,15 @@ def build_question(
         ImportError: If the TypeSafe SDK is not installed.
     """
     sdk = _import_typesafe_sdk()
-    kind = _question_kind(criterion, config)
-    requirement = criterion.requirement
-    if criterion.options is not None:
-        if kind == "score":
-            labels = [criterion.options[i].label for i in _score_levels(criterion)]
-            return sdk.Score(instructions=requirement, criteria=labels)
-        return sdk.Choice(
-            instructions=requirement,
-            criteria=dict.fromkeys(_choice_labels(criterion)),
-        )
-    if config.binary_framing == "noul":
-        return sdk.Noul(instructions=requirement)
-    negative = criterion.weight < 0
-    met = NEGATIVE_MET_DEFINITION if negative else MET_DEFINITION
-    unmet = NEGATIVE_UNMET_DEFINITION if negative else UNMET_DEFINITION
-    instructions = _framed_instructions(requirement, state)
-    if kind == "noul":
-        return sdk.Noul(instructions=instructions, criteria={"true": met, "false": unmet})
-    definitions = (met, unmet, CANNOT_ASSESS_DEFINITION)
-    return sdk.Choice(
-        instructions=instructions,
-        criteria={
-            verdict.value: definition
-            for verdict, definition in zip(_BINARY_VERDICTS, definitions, strict=True)
-        },
-    )
+    spec = _question_spec(criterion, config, state)
+    instructions, criteria = spec["instructions"], spec["criteria"]
+    if spec["type"] == "score":
+        return sdk.Score(instructions=instructions, criteria=criteria)
+    if spec["type"] == "choice":
+        return sdk.Choice(instructions=instructions, criteria=criteria)
+    if criteria is None:  # the bare framing: no criteria is sent, not an empty one
+        return sdk.Noul(instructions=instructions)
+    return sdk.Noul(instructions=instructions, criteria=criteria)
 
 
 def _describe(criterion: Criterion, criterion_idx: int) -> str:
@@ -1972,11 +2362,13 @@ def _binary_report(
     )
 
 
-def _multi_choice_report(criterion: Criterion, answer: Any) -> CriterionReport:
+def _multi_choice_report(
+    criterion: Criterion, answer: Any, config: DecisionModelConfig
+) -> CriterionReport:
     """Report for a multi-choice criterion's Choice or Score answer."""
     options = criterion.options or []
     if answer.type == "score":
-        levels = _score_levels(criterion)
+        levels = _score_levels(criterion, _max_score_levels(config))
         by_level = _checked_probabilities(answer.probabilities, list(range(len(levels))))
         expected = answer.score
         if not (_is_real_number(expected) and math.isfinite(expected)):
@@ -2060,7 +2452,7 @@ def answer_to_report(
             raise ValueError(f"expected a {expected_type} answer, got {answer_type!r}")
         if criterion.options is None:
             return _binary_report(criterion, answer, config)
-        return _multi_choice_report(criterion, answer)
+        return _multi_choice_report(criterion, answer, config)
     except ValueError as exc:
         raise ValueError(f"Unusable decision-model answer for {describe}: {exc}") from exc
 

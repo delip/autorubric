@@ -8,13 +8,20 @@ from __future__ import annotations
 
 import inspect
 import json
+import mimetypes
 import random
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from autorubric.content import Content, Image, _has_images, _is_content
+from autorubric.content import (
+    _MEDIA_TYPES_BY_EXTENSION,
+    Content,
+    Image,
+    _has_images,
+    _is_content,
+)
 from autorubric.rubric import Rubric
 from autorubric.types import CriterionVerdict
 
@@ -28,6 +35,21 @@ _IMAGE_EXTENSIONS = {
     "image/gif": "gif",
     "image/webp": "webp",
 }
+
+
+def _media_extension(media_type: str) -> str:
+    """The file extension ``to_file`` gives media it saves: an image's from
+    ``_IMAGE_EXTENSIONS``, other media's the first extension content recognises for the
+    type (``_MEDIA_TYPES_BY_EXTENSION``), else the standard ``mimetypes`` table's (``bin``
+    for a type neither lists)."""
+    extension = _IMAGE_EXTENSIONS.get(media_type)
+    if extension is not None:
+        return extension
+    for listed, listed_type in _MEDIA_TYPES_BY_EXTENSION.items():
+        if listed_type == media_type:
+            return listed.removeprefix(".")
+    guessed = mimetypes.guess_extension(media_type, strict=False)
+    return guessed.removeprefix(".") if guessed else "bin"
 
 
 def _criterion_scale_data(criterion: Criterion) -> dict[str, Any]:
@@ -50,19 +72,29 @@ def _criterion_scale_data(criterion: Criterion) -> dict[str, Any]:
 
 
 def _image_reference(value: Any) -> str | None:
-    """The path of a dataset file's image object ``{"image": "<path>"}``, else ``None``.
+    """The path of a dataset file's media object, else ``None``.
 
-    An image object is a JSON object whose only key is ``"image"``, with a string value.
+    A media object is a JSON object that is either ``{"image": "<path>"}``, an image, with
+    ``"image"`` its only key and a string value; or ``{"media": "<path>"}``, audio, video or
+    a PDF, optionally with ``"media_type": "<type>"``, both strings and no other key.
     """
-    if isinstance(value, dict) and len(value) == 1:
-        reference = value.get("image")
-        if isinstance(reference, str):
-            return reference
+    if isinstance(value, dict):
+        if len(value) == 1 and isinstance(value.get("image"), str):
+            return value["image"]
+        if (
+            isinstance(value.get("media"), str)
+            and set(value) <= {"media", "media_type"}
+            and isinstance(value.get("media_type", ""), str)
+        ):
+            return value["media"]
     return None
 
 
-def _image_from_reference(reference: str, base_dir: str | Path | None, where: str) -> Image:
-    """The image a dataset file's ``{"image": reference}`` names, reading no file.
+def _image_from_reference(
+    reference: str, base_dir: str | Path | None, where: str, media_type: str | None = None
+) -> Image:
+    """The media a dataset file's ``{"image": reference}`` or ``{"media": reference}`` names
+    (the latter with its ``media_type``, when the file gives one), reading no file.
 
     A relative path (written with ``/``) is resolved against ``base_dir``, or the current
     working directory when it is None (``Image`` makes the path absolute); an absolute one
@@ -76,8 +108,8 @@ def _image_from_reference(reference: str, base_dir: str | Path | None, where: st
         raise ValueError(f"{where}: an image object's path must not be empty")
     path = Path(reference)
     if path.is_absolute() or base_dir is None:
-        return Image(path)
-    return Image(Path(base_dir) / path)
+        return Image(path, media_type)
+    return Image(Path(base_dir) / path, media_type)
 
 
 def _content_from_json(value: Any, base_dir: str | Path | None, where: str) -> Any:
@@ -89,8 +121,9 @@ def _content_from_json(value: Any, base_dir: str | Path | None, where: str) -> A
     in order. Any other value is returned unchanged, so a file that loaded before images
     existed still loads, and is graded as it was then (see ``RubricDataset.from_json``).
     """
-    if _image_reference(value) is not None:
-        return _image_from_reference(value["image"], base_dir, where)
+    reference = _image_reference(value)
+    if reference is not None:
+        return _image_from_reference(reference, base_dir, where, value.get("media_type"))
     if isinstance(value, list) and all(
         isinstance(part, str) or _image_reference(part) is not None for part in value
     ):
@@ -106,7 +139,14 @@ def _content_to_json(value: Any, write_image: Callable[[Image, str], str], where
     unchanged, so text is written exactly as before images existed.
     """
     if isinstance(value, Image):
-        return {"image": write_image(value, where)}
+        if value._kind_hint == "image":
+            return {"image": write_image(value, where)}
+        # Audio, video or a PDF: its media type is written when it was given, since the
+        # path's extension may not say it.
+        media: dict[str, str] = {"media": write_image(value, where)}
+        if value._declared is not None:
+            media["media_type"] = value._declared
+        return media
     if isinstance(value, Sequence) and not isinstance(value, str | bytes | bytearray):
         return [_content_to_json(part, write_image, where) for part in value]
     return value
@@ -680,7 +720,7 @@ class RubricDataset:
         def write_image(image: Image, where: str) -> str:
             if image.path is not None:
                 return write_path(image, where)
-            name = f"{images_dir}/{image.digest}.{_IMAGE_EXTENSIONS[image.media_type]}"
+            name = f"{images_dir}/{image.digest}.{_media_extension(image.media_type)}"
             pending[base_dir / name] = image.read_bytes()
             return name
 

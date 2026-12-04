@@ -53,6 +53,7 @@ class TestDefaults:
             "decision_threshold",
             "input_cost_per_token",
             "capabilities",
+            "backend",
         ]
 
     def test_shared_concepts_mirror_llm_config_names_and_defaults(self):

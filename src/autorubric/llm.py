@@ -91,6 +91,42 @@ ErrorCategory = Literal["infrastructure", "parse", "unknown"]
 """
 
 
+class DecisionModelRequestError(Exception):
+    """A request to a decision model's HTTP API failed, or its answer could not be used.
+
+    Raised by the decision-model clients that call an API over HTTP themselves (OpenAI's,
+    Gemini's and OpenRouter's Decisions APIs, and a System One server), which have no SDK
+    exception types to route by. The client that raises it knows its provider's answers, so
+    it says how the failure is routed: ``classify_grading_error`` returns ``category``, and
+    ``_is_configuration_error`` returns ``configuration``. (The TypeSafe client raises the
+    TypeSafe SDK's own exceptions instead.)
+
+    Attributes:
+        status: The HTTP status of the provider's answer; ``None`` when there was none (a
+            connection failure or timeout).
+        category: ``"infrastructure"`` when no usable answer could come back (connection
+            failures, rate limits, server errors, and every configuration error), ``"parse"``
+            when the provider answered but refused or could not read this request (400, 413,
+            422, a safety block) or its answer was malformed.
+        configuration: Whether the failure says the judge is misconfigured (an invalid API
+            key, no credits, no access, an unknown model): it fails every item alike, so the
+            grade raises instead of abstaining.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status: int | None = None,
+        category: ErrorCategory = "infrastructure",
+        configuration: bool = False,
+    ) -> None:
+        super().__init__(message)
+        self.status = status
+        self.category: ErrorCategory = category
+        self.configuration = configuration
+
+
 def classify_grading_error(exc: BaseException) -> ErrorCategory:
     """Classify an exception raised while grading a criterion.
 
@@ -117,6 +153,9 @@ def classify_grading_error(exc: BaseException) -> ErrorCategory:
       not found, rate limit, server errors, and connection failures and timeouts (which
       subclass ``TypeSafeError`` directly, not ``TypeSafeAPIError``).
 
+    A ``DecisionModelRequestError``, raised by the decision-model clients that call an HTTP
+    API themselves, carries its own category (``category``).
+
     Configuration errors are classified like any other API error (``"infrastructure"``),
     but ``CriterionGrader`` never routes one: an exception that says the judge is
     misconfigured (LiteLLM's ``UnsupportedParamsError``, a 401, 402 (no credits left), 403
@@ -137,6 +176,8 @@ def classify_grading_error(exc: BaseException) -> ErrorCategory:
     """
     if isinstance(exc, openai.APIError):
         return "infrastructure"
+    if isinstance(exc, DecisionModelRequestError):
+        return exc.category
     typesafe_category = _classify_typesafe_error(exc)
     if typesafe_category is not None:
         return typesafe_category
@@ -168,6 +209,9 @@ def _is_configuration_error(exc: BaseException | None) -> bool:
     - The TypeSafe SDK's ``TypeSafeAuthenticationError``, ``TypeSafePermissionDeniedError``
       and ``TypeSafeNotFoundError`` (e.g. a base URL that names no System One endpoint),
       for decision-model judges.
+    - A ``DecisionModelRequestError`` whose ``configuration`` is true: the decision-model
+      client that raised it read its provider's answer as a configuration error (an invalid
+      key, no credits, no access, an unknown model).
     - An HTTP 402 Payment Required answer, from an LLM provider or from TypeSafe
       (``_is_payment_required``): the account has no credits left, or a billing problem,
       and every call fails until it is paid. OpenRouter's 402 is one too.
@@ -191,6 +235,8 @@ def _is_configuration_error(exc: BaseException | None) -> bool:
     """
     if exc is None:
         return False
+    if isinstance(exc, DecisionModelRequestError):
+        return exc.configuration
     if _is_sdk_client_refusal(exc):
         return True
     if isinstance(
@@ -660,6 +706,12 @@ def _content_parts(content: Content) -> list[dict[str, Any]]:
     normalized = _normalize_content(content)
     if isinstance(normalized, str):
         return [{"type": "text", "text": normalized}]
+    for part in normalized:
+        if isinstance(part, Image) and part.kind != "image":
+            raise ValueError(
+                f"{part!r} cannot be sent to an LLM: LLM requests carry text and images "
+                "only, not audio, video or PDFs"
+            )
     return [
         {"type": "image_url", "image_url": {"url": part._data_url}}
         if isinstance(part, Image)

@@ -39,11 +39,17 @@ A Python library for evaluating text outputs against weighted criteria using AI 
 pip install autorubric
 ```
 
-For [decision-model judges](https://autorubric.org/docs/cookbook/decision-models/), install the TypeSafe extra and set its key:
+[Decision-model judges](https://autorubric.org/docs/cookbook/decision-models/) from OpenAI, Gemini and OpenRouter need no extra, only the provider's key (`OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`). For TypeSafe's Jev, install the TypeSafe extra and set its key:
 
 ```bash
 pip install 'autorubric[typesafe]'
 export TYPESAFE_API_KEY=your_key_here
+```
+
+To install every optional extra at once:
+
+```bash
+pip install 'autorubric[all]'
 ```
 
 ## Quick Example
@@ -55,8 +61,9 @@ from autorubric.graders import CriterionGrader
 
 async def main():
     grader = CriterionGrader(judge_model_config=LLMConfig(model="openai/gpt-5.6-luna"))
-    # Or let a decision model grade the whole rubric in one request (pip install 'autorubric[typesafe]'):
-    # grader = CriterionGrader(judge_model_config=DecisionModelConfig(model="jev-latest"))
+    # Or let a decision model grade the whole rubric in one request:
+    # grader = CriterionGrader(judge_model_config=DecisionModelConfig(model="openai/gpt-6-luna"))
+    # grader = CriterionGrader(judge_model_config=DecisionModelConfig(model="jev-latest"))  # pip install 'autorubric[typesafe]'
 
     rubric = Rubric.from_dict([
         {"weight": 10.0, "requirement": "States NMC cell-level energy density in the 250-300 Wh/kg range"},
@@ -163,7 +170,8 @@ When writing or editing code that uses AutoRubric:
   LiteLLM.
 - If `TYPESAFE_API_KEY` is set in the environment or present in the project's `.env`
   (check without printing its value), ask the user which judges to use before writing
-  the grader (decision models need `pip install 'autorubric[typesafe]'`):
+  the grader (TypeSafe decision models need `pip install 'autorubric[typesafe]'`; `openai/`,
+  `gemini/` and `openrouter/` decision models need no extra):
   - a cheaper decision model (`DecisionModelConfig`, one request per item);
   - an LLM judge, or a panel of LLM judges (`judges=[JudgeSpec(...), ...]`);
   - a mixed panel, in which a decision model votes alongside LLM judges;
@@ -179,7 +187,7 @@ When writing or editing code that uses AutoRubric:
 | Per-criterion explanations | Every LLM verdict includes the judge's reasoning                         |
 | 100+ LLM providers         | OpenAI, Anthropic, Google, Azure, Groq, Ollama, and more via LiteLLM     |
 | Ensemble judging           | Combine multiple judges, LLMs and decision models alike, with configurable aggregation strategies |
-| Decision-model judges      | One request per item with TypeSafe's Jev or a compatible model, alone or as a cheap first pass with an LLM fallback (`pip install 'autorubric[typesafe]'`) |
+| Decision-model judges      | One request per item with TypeSafe's Jev, OpenAI's `gpt-6-luna`, Gemini's `gemini-decision-1`, Microsoft Decision 1.1 through OpenRouter, or an open System One model run locally or served over HTTP, alone or as a cheap first pass with an LLM fallback |
 | Holistic rubric grading    | Grade an item's whole rubric in one LLM call instead of one per criterion (`llm_calls="per_item"`); offered for completeness, per-criterion grading is recommended |
 | Few-shot calibration       | Provide labeled examples to LLM judges to improve grading consistency    |
 | Multi-choice criteria      | Ordinal and nominal scales beyond binary met/unmet verdicts              |

@@ -105,7 +105,7 @@ AutoRubric is built on research findings about effective LLM-as-a-judge evaluati
 - Python 3.11+
 - [LiteLLM](https://docs.litellm.ai/) for multi-provider LLM support
 - [Pydantic](https://docs.pydantic.dev/) for structured outputs
-- Optional: the TypeSafe SDK for decision-model judges (`pip install 'autorubric[typesafe]'`)
+- Optional: the TypeSafe SDK for TypeSafe's decision-model judges (`pip install 'autorubric[typesafe]'`); `pip install 'autorubric[all]'` installs every optional extra
 
 ## References
 

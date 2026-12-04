@@ -28,25 +28,27 @@ from autorubric.content import (
     _is_content,
     _load_content,
     _load_content_async,
+    _media_kinds,
     _normalize_content,
     _Normalized,
 )
 from autorubric.decision import (
     _CONFIGURATION_ERROR_NOTE,
     _REGISTRY_IN_PACKAGE,
-    DecisionModelClient,
+    _TYPESAFE_PROVIDER,
     DecisionModelConfig,
     _configuration_error,
+    _DecisionClient,
     _describe,
     _is_real_number,
     _judge_capabilities,
-    _sdk_image_type,
+    _provider,
     answer_to_report,
-    build_questions,
     build_state,
     question_id,
     state_images,
 )
+from autorubric.decision_providers import decision_client
 from autorubric.graders.base import Grader, _caller_stacklevel
 from autorubric.llm import (
     GenerateResult,
@@ -856,7 +858,14 @@ def _is_judge_configuration_error(exc: BaseException) -> bool:
     return isinstance(exc, ValueError) and _is_configuration_error(exc.__cause__)
 
 
-def _image_capabilities(judge: JudgeSpec) -> Mapping[str, Any]:
+_CAPABILITY_FLAGS = {"image": "images", "audio": "audio", "video": "video", "pdf": "pdf"}
+"""The capability flag that says a decision model accepts each kind of media."""
+
+_KIND_NAMES = {"image": "images", "audio": "audio", "video": "video", "pdf": "PDFs"}
+"""How messages name each kind of media."""
+
+
+def _image_capabilities(judge: JudgeSpec, kinds: Iterable[str] = ("image",)) -> Mapping[str, Any]:
     """The images decision-model judge ``judge``'s model accepts: its capabilities.
 
     Read by the one lookup, ``_judge_capabilities``: the judge's
@@ -864,10 +873,16 @@ def _image_capabilities(judge: JudgeSpec) -> Mapping[str, Any]:
     registry entry for its model (``decision_model_capabilities``). Only for content
     holding images; text never needs an entry.
 
+    Args:
+        judge: The decision-model judge.
+        kinds: The kinds of media (``Media.kind``) the model must accept: its entry's
+            ``images`` flag for ``"image"``, and its ``audio``, ``video`` and ``pdf`` flags
+            (absent means it does not) for the others.
+
     Raises:
         ValueError: Marked as a configuration error (``_configuration_error``), naming the
             judge and its model, if neither ``capabilities`` nor the registry lists the
-            model, or the entry says it does not accept images.
+            model, or the entry says it does not accept one of ``kinds``.
     """
     config = cast(DecisionModelConfig, judge.llm_config)
     model = config.model
@@ -881,15 +896,20 @@ def _image_capabilities(judge: JudgeSpec) -> Mapping[str, Any]:
                 "DecisionModelConfig(capabilities=...)"
             )
         )
-    if not capabilities["images"]:
-        remedy = (
-            "its DecisionModelConfig(capabilities=...) says images: false"
-            if config.capabilities is not None
-            else "use jev-1.14.0 or later"
-        )
+    for kind in sorted(kinds, key=list(_CAPABILITY_FLAGS).index):
+        flag = _CAPABILITY_FLAGS[kind]
+        if capabilities.get(flag, False):
+            continue
+        if config.capabilities is not None:
+            remedy = f"its DecisionModelConfig(capabilities=...) says {flag}: false"
+        elif kind == "image" and _provider(config) == _TYPESAFE_PROVIDER:
+            remedy = "use jev-1.14.0 or later"
+        else:
+            remedy = f"autorubric's decision-model registry does not say {flag}: true"
         raise _configuration_error(
             ValueError(
-                f"Judge {judge.judge_id!r} uses {model!r}, which does not accept images; {remedy}"
+                f"Judge {judge.judge_id!r} uses {model!r}, which does not accept "
+                f"{_KIND_NAMES[kind]}; {remedy}"
             )
         )
     return capabilities
@@ -1702,11 +1722,11 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
         else:
             self._multi_choice_system_prompt = multi_choice_system_prompt
 
-        # Create each judge's client: an LLMClient for an LLM judge, a DecisionModelClient
-        # for a decision-model judge. Building one resolves its credentials, so a missing
-        # SDK or API key fails here rather than on every item.
+        # Create each judge's client: an LLMClient for an LLM judge, its API's client
+        # (``decision_client``) for a decision-model judge. Building one resolves its
+        # credentials, so a missing SDK or API key fails here rather than on every item.
         self._clients: dict[str, LLMClient] = {}
-        self._decision_clients: dict[str, DecisionModelClient] = {}
+        self._decision_clients: dict[str, _DecisionClient] = {}
         for judge in all_judges:
             # A spec is mutable, so check the weight it has now, not only the one it was built with
             _check_judge_weight(judge.weight, judge.judge_id)
@@ -1716,7 +1736,7 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
             # plain key, and with it the caches of earlier single-judge runs.
             namespace = None if judge.judge_id == _SINGLE_JUDGE_ID else judge.judge_id
             if isinstance(config, DecisionModelConfig):
-                self._decision_clients[judge.judge_id] = DecisionModelClient(
+                self._decision_clients[judge.judge_id] = decision_client(
                     config, cache_namespace=namespace
                 )
             else:
@@ -3052,7 +3072,7 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
             reference_submission=reference_submission,
             guidelines=guidelines,
         )
-        questions, unposed = build_questions(rubric, config, state)
+        questions, unposed = client.pose(rubric, state)
 
         response = None
         request_error: Exception | None = None
@@ -3063,12 +3083,11 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
             assets = None
             envelope = None
             if images:
-                # ``judge`` has checked the model accepts images; this is its entry.
-                envelope = _image_capabilities(judge)
+                # ``judge`` has checked the model accepts these media; this is its entry.
+                envelope = _image_capabilities(judge, kinds=())
                 assets = await asyncio.to_thread(client.prepare_assets, images, envelope=envelope)
-                # Each asset holds its fitted bytes (``prepare_assets``).
-                total = sum(len(cast(bytes, asset.data)) for asset in assets.values())
-                if total > envelope["max_request_bytes"]:
+                total = client.assets_size(assets)
+                if total > envelope.get("max_request_bytes", math.inf):
                     raise ValueError(
                         f"Judge {judge.judge_id!r} cannot send this item's images to "
                         f"{config.model!r}: fitted, they total {total} bytes, over the "
@@ -3076,15 +3095,13 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
                         "(max_request_bytes)"
                     )
             try:
-                response = await client.system_one(
-                    state, questions, assets=assets, envelope=envelope
-                )
+                response = await client.ask(state, questions, assets=assets, envelope=envelope)
             except Exception as e:
                 request_error = e
 
         # A criterion fails with its own error if it could not be posed, else with the
         # request's if the request failed, else its answer is mapped (and may fail alone).
-        answers = response.answers if response is not None else {}
+        answers = client.answers(response) if response is not None else {}
         results: list[CriterionResult] = []
         for criterion_idx, criterion in enumerate(rubric):
             error: Exception | None = unposed.get(criterion_idx, request_error)
@@ -3590,8 +3607,10 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
           ``LLMConfig.images``, else LiteLLM's model map, asked once per grader per model).
         - A decision-model judge's capabilities are looked up (``_image_capabilities``: its
           ``DecisionModelConfig.capabilities``, else autorubric's decision-model registry),
-          and the installed TypeSafe SDK is checked (``_sdk_image_type``), so an SDK too
-          old to send images fails the grade before any judge makes a request.
+          and its client is asked whether it can send images at all
+          (``check_sends_images``: for a System One client, the installed TypeSafe SDK,
+          ``_sdk_image_type``), so an SDK too old to send images fails the grade before any
+          judge makes a request.
 
         Raises:
             ValueError: Marked as a configuration error, for the first judge that does not
@@ -3602,12 +3621,24 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
         """
         if not any(content is not None and _has_images(content) for content in contents):
             return
+        kinds = _media_kinds(*contents)
         for judge in (*self._judges, *self._escalation_judges):
             if isinstance(judge.llm_config, DecisionModelConfig):
-                _image_capabilities(judge)
-                _sdk_image_type(self._decision_clients[judge.judge_id]._typesafe)
+                _image_capabilities(judge, kinds)
+                client = self._decision_clients[judge.judge_id]
+                unsendable = sorted(set[str](kinds) - client.media_kinds)
+                if unsendable:
+                    names = ", ".join(_KIND_NAMES[kind] for kind in unsendable)
+                    raise _configuration_error(
+                        ValueError(
+                            f"Judge {judge.judge_id!r} uses {judge.llm_config.model!r}, whose "
+                            f"API cannot be sent {names}"
+                        )
+                    )
+                if "image" in kinds:
+                    client.check_sends_images()
             else:
-                self._check_llm_accepts_images(judge)
+                self._check_llm_accepts_images(judge, kinds)
 
     def _check_examples_reach_judges_accepting_images(self) -> None:
         """Refuse, when the grader is built, few-shot examples holding images for an LLM
@@ -3632,20 +3663,35 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
         for judge in (*self._judges, *self._escalation_judges):
             if isinstance(judge.llm_config, DecisionModelConfig):
                 continue
-            if any(
-                _is_content(submission) and _has_images(submission)
+            with_media = [
+                submission
                 for submission in shown.get(judge.judge_id, ())
-            ):
-                self._check_llm_accepts_images(judge)
+                if _is_content(submission) and _has_images(submission)
+            ]
+            if with_media:
+                self._check_llm_accepts_images(judge, _media_kinds(*with_media))
 
-    def _check_llm_accepts_images(self, judge: JudgeSpec) -> None:
+    def _check_llm_accepts_images(
+        self, judge: JudgeSpec, kinds: Iterable[str] = ("image",)
+    ) -> None:
         """Refuse LLM judge ``judge`` content holding images unless it is known to accept
-        them (``_llm_accepts_images``).
+        them (``_llm_accepts_images``), and content holding any other kind of media
+        (``kinds``: audio, video, PDFs), which no LLM judge is sent.
 
         Raises:
             ValueError: Marked as a configuration error (``_llm_image_refusal``), naming the
                 judge and its model.
         """
+        other = sorted(set(kinds) - {"image"})
+        if other:
+            names = ", ".join(_KIND_NAMES[kind] for kind in other)
+            raise _configuration_error(
+                ValueError(
+                    f"Judge {judge.judge_id!r} is an LLM judge ({judge.llm_config.model!r}), "
+                    f"and LLM judges are sent text and images only, not {names}; use a "
+                    "decision model that accepts them, such as gemini/gemini-decision-1"
+                )
+            )
         declared = getattr(judge.llm_config, "images", None)
         if declared is False:
             raise _llm_image_refusal(judge, declared=True)

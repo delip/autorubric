@@ -93,12 +93,14 @@ export ANTHROPIC_API_KEY=your_key_here
 export GEMINI_API_KEY=your_key_here
 ```
 
-For [decision-model judges](decision-models.md), install the TypeSafe extra and set its key:
+[Decision-model judges](decision-models.md) from OpenAI, Gemini and OpenRouter need no extra, only the provider's key. For TypeSafe's Jev, install the TypeSafe extra and set its key:
 
 ```bash
 pip install 'autorubric[typesafe]'
 export TYPESAFE_API_KEY=your_key_here
 ```
+
+`pip install 'autorubric[all]'` installs every optional extra.
 
 Then jump into [Your First Evaluation](first-evaluation.md) to get started.
 

@@ -164,6 +164,17 @@ image objects:
 }
 ```
 
+Audio, video and PDFs (`Media` that is not an image) are objects with a `"media"` key instead,
+and a `"media_type"` key beside it when the type was given to `Media`:
+
+```json
+{"submission": ["Recording: ", {"media": "calls/0412.mp3"},
+                {"media": "calls/0412_deck.bin", "media_type": "application/pdf"}]}
+```
+
+An image is always written as `{"image": ...}`, so dataset files that hold only images are
+unchanged. Everything below about image paths applies to `"media"` paths too.
+
 Paths are written with `/` on every platform. `from_file` resolves a relative path against the
 directory of the dataset file, so the file and its figures can be moved together.
 `from_json(text, base_dir=...)` resolves it against `base_dir`, or against the current working

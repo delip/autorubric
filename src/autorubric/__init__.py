@@ -1,6 +1,6 @@
 from importlib.metadata import PackageNotFoundError, version
 
-from autorubric.content import Content, Image
+from autorubric.content import Content, Image, Media
 from autorubric.dataset import DataItem, RubricDataset
 from autorubric.decision import DecisionModelConfig, decision_model_capabilities
 from autorubric.escalation import (
@@ -170,6 +170,7 @@ __all__ = [
     # Submission content
     "Content",
     "Image",
+    "Media",
     # Multi-choice types
     "AggregatedMultiChoiceVerdict",
     "MultiChoiceJudgment",
