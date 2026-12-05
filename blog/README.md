@@ -72,6 +72,8 @@ Unknown keys are errors, so a typo does not pass silently.
 - `\$5` for a dollar amount. Two unescaped dollar signs in a paragraph read as math.
 - `![alt text](assets/chart.png "Caption shown under the figure")` for a figure.
 - `<!-- design: … -->` for a note to the rendering agent at that spot.
+- A release post links to its upgrade notes in the repository, not on the docs site:
+  `https://github.com/delip/autorubric/blob/main/upgrade-notes/<version>.md`.
 
 ## Commands
 

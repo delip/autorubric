@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoRubric 1.8.0: more decision models, and judges that grade audio, video and PDFs — AutoRubric Blog</title>
+    <meta name="autorubric:source" content="version=1; post=sha256:3f4d574e9e5d181b3dedeee7add069c34568470a713bb98117425505f964f021; design=sha256:944d5c83caa99fc6875d57e643143a10d18ba606be7d3a28de7a4584ac13fef4">
+    <meta name="description" content="AutoRubric 1.8.0 adds decision models from OpenAI, Gemini and Microsoft and open models. LLM judges and decision models now grade audio, video and PDFs.">
+    <meta name="author" content="Delip Rao">
+    <meta name="keywords" content="release, decision-models, media, AutoRubric 1.8.0, decision models, OpenAI Decisions API, Gemini Decisions API, Microsoft Decision 1.1, OpenRouter, System One, d1-omni-600M, Jev, audio, video, PDF, LiteLLM">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/">
+    <link rel="alternate" type="text/markdown" href="https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/index.md">
+    <link rel="alternate" type="application/atom+xml" title="AutoRubric Blog" href="/blog/feed.xml">
+
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="AutoRubric">
+    <meta property="og:title" content="AutoRubric 1.8.0: more decision models, and judges that grade audio, video and PDFs">
+    <meta property="og:description" content="AutoRubric 1.8.0 adds decision models from OpenAI, Gemini and Microsoft and open models. LLM judges and decision models now grade audio, video and PDFs.">
+    <meta property="og:url" content="https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/">
+    <meta property="og:image" content="https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The AutoRubric wordmark, a v1.8.0 badge and two lines in large type, “Decision models” and “Audio, video, PDF”, beside four stacked bars, each ending in a gold dot.">
+    <meta property="article:published_time" content="2026-12-04">
+    <meta property="article:modified_time" content="2026-12-04">
+    <meta property="article:author" content="Delip Rao">
+    <meta property="article:section" content="release">
+    <meta property="article:tag" content="release">
+    <meta property="article:tag" content="decision-models">
+    <meta property="article:tag" content="media">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="AutoRubric 1.8.0: more decision models, and judges that grade audio, video and PDFs">
+    <meta name="twitter:description" content="AutoRubric 1.8.0 adds decision models from OpenAI, Gemini and Microsoft and open models. LLM judges and decision models now grade audio, video and PDFs.">
+    <meta name="twitter:image" content="https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/card.png">
+    <meta name="twitter:image:alt" content="The AutoRubric wordmark, a v1.8.0 badge and two lines in large type, “Decision models” and “Audio, video, PDF”, beside four stacked bars, each ending in a gold dot.">
+
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/#article",
+      "headline": "AutoRubric 1.8.0: more decision models, and judges that grade audio, video and PDFs",
+      "description": "AutoRubric 1.8.0 adds decision models from OpenAI, Gemini and Microsoft and open models. LLM judges and decision models now grade audio, video and PDFs.",
+      "url": "https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/",
+      "mainEntityOfPage": "https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": [
+        {
+          "@type": "Person",
+          "name": "Delip Rao"
+        }
+      ],
+      "publisher": {
+        "@type": "Organization",
+        "name": "AutoRubric",
+        "url": "https://autorubric.org/"
+      },
+      "image": "https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/card.png",
+      "keywords": [
+        "release",
+        "decision-models",
+        "media",
+        "AutoRubric 1.8.0",
+        "decision models",
+        "OpenAI Decisions API",
+        "Gemini Decisions API",
+        "Microsoft Decision 1.1",
+        "OpenRouter",
+        "System One",
+        "d1-omni-600M",
+        "Jev",
+        "audio",
+        "video",
+        "PDF",
+        "LiteLLM"
+      ],
+      "articleSection": "release",
+      "wordCount": 1483,
+      "inLanguage": "en",
+      "about": {
+        "@id": "https://autorubric.org/#software"
+      },
+      "mentions": [
+        {
+          "@id": "https://autorubric.org/#software"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "LiteLLM"
+        },
+        {
+          "@type": "Organization",
+          "name": "OpenAI"
+        },
+        {
+          "@type": "Organization",
+          "name": "Google"
+        },
+        {
+          "@type": "Organization",
+          "name": "Microsoft"
+        },
+        {
+          "@type": "Organization",
+          "name": "OpenRouter"
+        },
+        {
+          "@type": "Organization",
+          "name": "LiquidAI"
+        },
+        {
+          "@type": "Organization",
+          "name": "TypeSafe"
+        }
+      ],
+      "isPartOf": {
+        "@type": "Blog",
+        "name": "AutoRubric Blog",
+        "url": "https://autorubric.org/blog/"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://autorubric.org/#software",
+      "name": "AutoRubric",
+      "softwareVersion": "1.8.0",
+      "url": "https://autorubric.org/",
+      "applicationCategory": "DeveloperApplication",
+      "releaseNotes": "https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "AutoRubric",
+          "item": "https://autorubric.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Blog",
+          "item": "https://autorubric.org/blog/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "AutoRubric 1.8.0: more decision models, and judges that grade audio, video and PDFs",
+          "item": "https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/blog/assets/base.css">
+    <style>
+        /* ---- Layout: one column; a sticky contents rail from 1100px ---- */
+        .post-layout { padding-bottom: 80px; }
+        .post-head { padding: 80px 0 40px; }
+
+        .post-body.prose { max-width: none; padding-bottom: 0; }
+        .post-body > * { max-width: var(--measure); }
+        .post-body > .wide,
+        .post-body > .code-block,
+        .post-body > .table-wrap { max-width: 960px; }
+        .post-body h2, .post-body h3 { scroll-margin-top: 24px; }
+
+        @media (min-width: 1100px) {
+            .post-layout {
+                display: grid;
+                grid-template-columns: 220px minmax(0, 1fr);
+                column-gap: 60px;
+                align-items: start;
+            }
+            .post-head { grid-column: 2; grid-row: 1; }
+            .toc { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 24px; margin-top: 80px; }
+            .post-body { grid-column: 2; grid-row: 2; }
+        }
+
+        /* ---- Post head ---- */
+        .post-head .eyebrow { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+        .post-head .eyebrow a:hover { color: var(--accent-hover); }
+        .post-head h1 { max-width: 800px; }
+        .post-head h1 .accent { display: block; color: var(--accent); }
+        .release-line {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 16px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+        .version {
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            color: var(--accent);
+            padding: 4px 10px;
+            border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+            background: color-mix(in srgb, var(--accent) 10%, transparent);
+            border-radius: 8px;
+        }
+
+        /* ---- Contents rail ---- */
+        .toc details {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 40px;
+        }
+        .toc summary {
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .toc .toc-title {
+            display: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+        .toc ol { list-style: none; margin-top: 16px; border-left: 1px solid var(--border); }
+        .toc li + li { margin-top: 8px; }
+        .toc a {
+            display: block;
+            margin-left: -1px;
+            padding: 0 0 0 16px;
+            border-left: 2px solid transparent;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.2s, border-color 0.2s;
+        }
+        .toc a:hover { color: var(--text-primary); }
+        .toc a[aria-current="location"] { color: var(--text-primary); border-left-color: var(--accent); }
+        @media (min-width: 1100px) {
+            .toc details { background: none; border: 0; border-radius: 0; padding: 0; margin: 0; }
+            .toc summary { display: none; }
+            .toc .toc-title { display: block; }
+            .toc ol { margin-top: 0; }
+        }
+
+        /* ---- "In this release" summary ---- */
+        .summary > * + * { margin-top: 16px; }
+        .summary ul { padding-left: 20px; }
+
+        /* ---- Code ---- */
+        .code-block .code-label { margin-bottom: 10px; }
+        .copy-code[data-state="copied"] { color: var(--accent); border-color: var(--accent); }
+
+        /* ---- Tables ---- */
+        .prose tbody th[scope="row"] { color: var(--text-primary); font-weight: 500; }
+        .table-wrap code { white-space: nowrap; }
+        .prose th.num, .prose td.num { text-align: right; font-variant-numeric: tabular-nums; }
+        .post-body .table-wrap table { min-width: 600px; }
+
+        /* ---- Next steps, tags ---- */
+        .next {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .prose ul.next { padding-left: 0; }
+        .prose .next > li + li { margin-top: 0; }
+        .next li {
+            position: relative;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px 24px;
+            font-size: 0.9rem;
+            line-height: 1.55;
+            color: var(--text-secondary);
+            transition: border-color 0.2s;
+        }
+        .next li:hover { border-color: var(--text-secondary); }
+        .prose .next a {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+        .prose .next a::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+        .prose .next a:hover { color: var(--accent); }
+        .prose .next a:focus-visible { outline: none; }
+        .prose .next a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        .post-foot {
+            margin-top: 60px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+            max-width: 960px;
+        }
+
+        @media (max-width: 768px) {
+            .post-head { padding: 50px 0 32px; }
+            .code-block { padding: 20px 16px; }
+            .code-block .copy-code { top: 12px; right: 12px; }
+        }
+    </style>
+</head>
+
+<body>
+    <a href="#main" class="skip-link">Skip to content</a>
+    <!-- blog:header:start current=/blog/ -->
+    <header>
+        <div class="container">
+            <a href="/" class="logo">AutoRubric</a>
+            <nav>
+                <a href="/blog/" aria-current="page">Blog</a>
+                <a href="/docs/">Docs</a>
+                <a href="/docs/cookbook/">Cookbook</a>
+                <a href="/research/">Research</a>
+                <a href="https://github.com/delip/autorubric">GitHub</a>
+                <a href="https://pypi.org/project/autorubric/">PyPI</a>
+            </nav>
+        </div>
+    </header>
+    <!-- blog:header:end -->
+
+    <main id="main">
+        <article class="container post-layout">
+            <header class="post-head">
+                <p class="eyebrow">
+                    <a href="/blog/tags/release/">release</a>
+                    <a href="/blog/tags/decision-models/">decision-models</a>
+                    <a href="/blog/tags/media/">media</a>
+                </p>
+                <h1>AutoRubric 1.8.0: <span class="accent">more decision models, and judges that grade audio, video and PDFs</span></h1>
+                <p class="release-line"><span class="version">v1.8.0</span></p>
+                <p class="dek">AutoRubric 1.8.0 adds decision models from OpenAI, Gemini and Microsoft and open models. LLM judges and decision models now grade audio, video and PDFs.</p>
+                <p class="post-meta">Delip Rao &middot; <time datetime="2026-12-04">December 4, 2026</time></p>
+            </header>
+
+            <nav class="toc" aria-labelledby="toc-title">
+                <details open>
+                    <summary>On this page</summary>
+                    <p class="toc-title" id="toc-title">On this page</p>
+                    <ol>
+                        <li><a href="#in-this-release">In this release</a></li>
+                        <li><a href="#how-do-i-choose-a-decision-model">How do I choose a decision model?</a></li>
+                        <li><a href="#can-i-run-an-open-decision-model-myself">Can I run an open decision model myself?</a></li>
+                        <li><a href="#what-can-a-submission-hold-now">What can a submission hold now?</a></li>
+                        <li><a href="#which-judges-take-audio-video-and-pdfs">Which judges take audio, video and PDFs?</a></li>
+                        <li><a href="#how-does-a-large-file-reach-an-llm-judge">How does a large file reach an LLM judge?</a></li>
+                        <li><a href="#how-are-usage-and-cost-recorded">How are usage and cost recorded?</a></li>
+                        <li><a href="#do-i-have-to-change-my-code-to-upgrade">Do I have to change my code to upgrade?</a></li>
+                        <li><a href="#where-to-go-next">Where to go next</a></li>
+                    </ol>
+                </details>
+            </nav>
+
+            <div class="post-body prose">
+                <section class="summary callout" aria-labelledby="in-this-release">
+                    <h2 class="callout-title" id="in-this-release">In this release</h2>
+                    <p>AutoRubric 1.8.0 has two main changes.</p>
+                    <ul>
+                        <li><strong>More decision models.</strong> A decision model grades a whole rubric in one request and returns a probability for every verdict. Until now AutoRubric reached them through TypeSafe's API, which serves Jev. The same <code>DecisionModelConfig</code> now also reaches OpenAI's, Gemini's and Microsoft's decision models, and open models that you run yourself.</li>
+                        <li><strong>Audio, video and PDFs, for both kinds of judge.</strong> A submission can hold an audio clip, a video or a PDF as well as text and images. Until now a judge could be sent text and images only. An LLM judge is now sent each kind its model accepts, and so is a decision model. A file too large for one request is uploaded to the provider's files API.</li>
+                    </ul>
+                </section>
+
+                <p>The hosted decision models from OpenAI, Gemini and OpenRouter need no optional extra, and neither do audio, video and PDFs. To install every extra AutoRubric has, now and in later releases:</p>
+
+                <div class="code-block hl"><span class="code-label">Shell</span><pre><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">&quot;autorubric[all]&quot;</span></code></pre></div>
+
+                <h2 id="how-do-i-choose-a-decision-model">How do I choose a decision model?</h2>
+
+                <p>The prefix of the model name says whose API the judge calls, as it does for an LLM judge.</p>
+
+                <div class="table-wrap"><table>
+<thead><tr>
+<th scope="col">Model name</th>
+<th scope="col">Decision model</th>
+<th scope="col">API key read from</th>
+</tr></thead><tbody>
+<tr>
+<th scope="row"><code>jev-latest</code>, or <code>typesafe/jev-latest</code></th>
+<td>TypeSafe's Jev, as before</td>
+<td><code>TYPESAFE_API_KEY</code></td>
+</tr>
+<tr>
+<th scope="row"><code>openai/gpt-6-luna</code></th>
+<td>OpenAI Decisions API (backed by GPT-6-Luna)</td>
+<td><code>OPENAI_API_KEY</code></td>
+</tr>
+<tr>
+<th scope="row"><code>gemini/gemini-decision-1</code></th>
+<td>Gemini's Decisions API</td>
+<td><code>GEMINI_API_KEY</code>, else <code>GOOGLE_API_KEY</code></td>
+</tr>
+<tr>
+<th scope="row"><code>openrouter/microsoft/microsoft-decision-1.1</code></th>
+<td>Microsoft Decision 1.1, through OpenRouter</td>
+<td><code>OPENROUTER_API_KEY</code></td>
+</tr>
+<tr>
+<th scope="row"><code>systemone/&lt;model&gt;</code>, with <code>api_base</code></th>
+<td>an open model behind an HTTP server</td>
+<td>none; <code>api_key</code> is optional</td>
+</tr>
+<tr>
+<th scope="row">any name, with <code>backend=</code></th>
+<td>an open model in this process</td>
+<td>none</td>
+</tr>
+</tbody></table></div>
+
+                <p>Changing the judge is a change to one string:</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="kn">from</span><span class="w"> </span><span class="nn">autorubric</span><span class="w"> </span><span class="kn">import</span> <span class="n">DecisionModelConfig</span><span class="p">,</span> <span class="n">Rubric</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">autorubric.graders</span><span class="w"> </span><span class="kn">import</span> <span class="n">CriterionGrader</span>
+
+<span class="n">rubric</span> <span class="o">=</span> <span class="n">Rubric</span><span class="o">.</span><span class="n">from_dict</span><span class="p">([</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;evidence&quot;</span><span class="p">,</span> <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="mf">10.0</span><span class="p">,</span> <span class="s2">&quot;requirement&quot;</span><span class="p">:</span> <span class="s2">&quot;The essay cites a study&quot;</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;insult&quot;</span><span class="p">,</span> <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mf">5.0</span><span class="p">,</span> <span class="s2">&quot;requirement&quot;</span><span class="p">:</span> <span class="s2">&quot;The essay insults the reader&quot;</span><span class="p">},</span>
+<span class="p">])</span>
+
+<span class="n">judge</span> <span class="o">=</span> <span class="n">DecisionModelConfig</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">&quot;openai/gpt-6-luna&quot;</span><span class="p">)</span>  <span class="c1"># or &quot;gemini/gemini-decision-1&quot;</span>
+<span class="n">grader</span> <span class="o">=</span> <span class="n">CriterionGrader</span><span class="p">(</span><span class="n">judge_model_config</span><span class="o">=</span><span class="n">judge</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">rubric</span><span class="o">.</span><span class="n">grade</span><span class="p">(</span><span class="n">to_grade</span><span class="o">=</span><span class="n">essay</span><span class="p">,</span> <span class="n">grader</span><span class="o">=</span><span class="n">grader</span><span class="p">)</span></code></pre></div>
+
+                <p>Each of these judges gets one request per item, and each vote carries its probabilities and a confidence that AutoRubric computes the same way for every provider. A judge from any of them can therefore sit in a mixed panel with LLM judges, or be the first stage of a confidence cascade that sends its low-confidence criteria to an LLM.</p>
+
+                <p>We have not yet measured how well the OpenAI, Gemini, Microsoft and LiquidAI decision models agree with human labels on our datasets, so this post makes no claim about their accuracy. Validate a judge on your own labelled data before you rely on it.</p>
+
+                <h2 id="can-i-run-an-open-decision-model-myself">Can I run an open decision model myself?</h2>
+
+                <p>Yes, if the model answers System One requests: it takes a state and typed questions and returns probabilities. LiquidAI's <code>d1-omni-600M</code> is one such model. We support two ways to run it.</p>
+
+                <p>In this process, give the model as <code>backend</code>, a callable that takes the state and the questions and returns the answers:</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="kn">from</span><span class="w"> </span><span class="nn">system_one_server</span><span class="w"> </span><span class="kn">import</span> <span class="n">d1_backend</span>  <span class="c1"># examples/system_one_server.py in the repository</span>
+
+<span class="n">local</span> <span class="o">=</span> <span class="n">DecisionModelConfig</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">&quot;LiquidAI/d1-omni-600M&quot;</span><span class="p">,</span>
+    <span class="n">backend</span><span class="o">=</span><span class="n">d1_backend</span><span class="p">(</span><span class="s2">&quot;LiquidAI/d1-omni-600M&quot;</span><span class="p">),</span>
+<span class="p">)</span></code></pre></div>
+
+                <p>Behind an HTTP server, on your machine or elsewhere, name the model with the <code>systemone/</code> prefix and give the server's base URL:</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="n">served</span> <span class="o">=</span> <span class="n">DecisionModelConfig</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">&quot;systemone/LiquidAI/d1-omni-600M&quot;</span><span class="p">,</span>
+    <span class="n">api_base</span><span class="o">=</span><span class="s2">&quot;http://localhost:8000&quot;</span><span class="p">,</span>
+<span class="p">)</span></code></pre></div>
+
+                <p><code>examples/system_one_server.py</code> is a reference server written on Python's standard library. The request it answers is plain JSON, so any server that speaks the same protocol works. In our test, <code>d1-omni-600M</code> returned the same probabilities in process and behind this server, to within 0.001.</p>
+
+                <h2 id="what-can-a-submission-hold-now">What can a submission hold now?</h2>
+
+                <p><code>Media</code> is the class for everything in a submission that is not text: an image, an audio clip, a video or a PDF. <code>Image</code> is the same class under its earlier name, so existing code keeps working. A submission is a list of strings and <code>Media</code> objects, in the order the judge should read them.</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="kn">from</span><span class="w"> </span><span class="nn">autorubric</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLMConfig</span><span class="p">,</span> <span class="n">Media</span>
+
+<span class="n">submission</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">&quot;Recording of the support call: &quot;</span><span class="p">,</span>
+    <span class="n">Media</span><span class="p">(</span><span class="s2">&quot;call_0412.mp3&quot;</span><span class="p">),</span>
+    <span class="s2">&quot; Slides the agent shared: &quot;</span><span class="p">,</span>
+    <span class="n">Media</span><span class="p">(</span><span class="s2">&quot;deck.pdf&quot;</span><span class="p">),</span>
+<span class="p">]</span>
+<span class="n">grader</span> <span class="o">=</span> <span class="n">CriterionGrader</span><span class="p">(</span><span class="n">judge_model_config</span><span class="o">=</span><span class="n">LLMConfig</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">&quot;gemini/gemini-2.5-flash&quot;</span><span class="p">))</span>
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">rubric</span><span class="o">.</span><span class="n">grade</span><span class="p">(</span><span class="n">to_grade</span><span class="o">=</span><span class="n">submission</span><span class="p">,</span> <span class="n">grader</span><span class="o">=</span><span class="n">grader</span><span class="p">)</span></code></pre></div>
+
+                <p>A decision model is sent the same submission. Only the judge's configuration changes:</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="n">grader</span> <span class="o">=</span> <span class="n">CriterionGrader</span><span class="p">(</span><span class="n">judge_model_config</span><span class="o">=</span><span class="n">DecisionModelConfig</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">&quot;gemini/gemini-decision-1&quot;</span><span class="p">))</span>
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">rubric</span><span class="o">.</span><span class="n">grade</span><span class="p">(</span><span class="n">to_grade</span><span class="o">=</span><span class="n">submission</span><span class="p">,</span> <span class="n">grader</span><span class="o">=</span><span class="n">grader</span><span class="p">)</span></code></pre></div>
+
+                <p>In a dataset file, an audio clip, a video or a PDF is a <code>{"media": "&lt;path&gt;"}</code> object. Images stay <code>{"image": "&lt;path&gt;"}</code>, so existing dataset files load as before.</p>
+
+                <h2 id="which-judges-take-audio-video-and-pdfs">Which judges take audio, video and PDFs?</h2>
+
+                <div class="table-wrap"><table>
+<thead><tr>
+<th scope="col">Judge</th>
+<th scope="col">Images</th>
+<th scope="col">Audio</th>
+<th scope="col">Video</th>
+<th scope="col">PDF</th>
+</tr></thead><tbody>
+<tr>
+<th scope="row">Gemini LLMs, such as <code>gemini/gemini-2.5-flash</code></th>
+<td>✅</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅</td>
+</tr>
+<tr>
+<th scope="row">Claude LLMs, such as <code>anthropic/claude-haiku-4-5</code></th>
+<td>✅</td>
+<td>❌</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<th scope="row">OpenAI chat LLMs, such as <code>openai/gpt-4.1-mini</code></th>
+<td>✅</td>
+<td>❌</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<th scope="row">Any other LLM</th>
+<td colspan="4">as LiteLLM's model map lists, or as you declare</td>
+</tr>
+<tr>
+<th scope="row"><code>gemini/gemini-decision-1</code></th>
+<td>✅</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅</td>
+</tr>
+<tr>
+<th scope="row">OpenAI Decisions API (backed by GPT-6-Luna)</th>
+<td>✅</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<th scope="row"><code>openrouter/microsoft/microsoft-decision-1.1</code></th>
+<td>✅</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<th scope="row">Jev (<code>jev-1.14.0</code>, <code>jev-latest</code>)</th>
+<td>✅</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<th scope="row">An open decision model</th>
+<td colspan="4">as you declare with <code>capabilities=</code></td>
+</tr>
+</tbody></table></div>
+
+                <p>An LLM judge is sent a kind when LiteLLM's model map lists its model as accepting it. AutoRubric reads the map from memory, so the check sends no request. For a model the map does not list, such as one you serve yourself, declare what it takes:</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="n">judge</span> <span class="o">=</span> <span class="n">LLMConfig</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">&quot;hosted_vllm/my-omni-model&quot;</span><span class="p">,</span> <span class="n">audio</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">video</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></code></pre></div>
+
+                <p>Before any judge is called, the grader checks that every judge accepts every kind the item holds. If one does not, the grade raises an error that names the judge, and no request is sent. The check covers every judge of a panel and the escalation judges of a cascade, so a cascade can grade the support call when both of its stages take audio and PDFs.</p>
+
+                <p>Two limits apply to LLM judges. OpenAI's audio models, such as <code>gpt-audio-mini</code>, read audio but refuse the structured output a judge's call asks for, so they cannot be judges. For audio, use a Gemini model or a decision model. OpenAI-style APIs also carry audio only as wav or mp3, and AutoRubric does not convert a clip of another type.</p>
+
+                <p>We checked LLM judges with live requests to OpenAI, Anthropic and Gemini. In each test, the request that held the media was billed more input tokens than the same text alone, which shows that the file reached the model. Other routes, such as OpenRouter, Azure, Bedrock, Vertex AI and local servers, are sent the same request parts, and we have not checked them live.</p>
+
+                <h2 id="how-does-a-large-file-reach-an-llm-judge">How does a large file reach an LLM judge?</h2>
+
+                <p>A file of 10 MB or less is sent inside the request. A larger one is uploaded to the provider's files API, and the request refers to it by its file id. The same 10 MB bounds what one request carries in all, so when an item's media exceed it together, the largest files are uploaded until the rest fit. Images are always sent inside the request.</p>
+
+                <div class="table-wrap"><table>
+<thead><tr>
+<th scope="col">Provider</th>
+<th scope="col">Kinds it can be sent by upload</th>
+<th scope="col">What happens to the upload</th>
+</tr></thead><tbody>
+<tr>
+<th scope="row">OpenAI (<code>openai/</code>)</th>
+<td>PDF</td>
+<td>expires after 24 hours</td>
+</tr>
+<tr>
+<th scope="row">Anthropic (<code>anthropic/</code>)</th>
+<td>PDF</td>
+<td>expires after 24 hours</td>
+</tr>
+<tr>
+<th scope="row">Gemini (<code>gemini/</code>)</th>
+<td>PDF, audio, video</td>
+<td>Gemini deletes it after 48 hours</td>
+</tr>
+<tr>
+<th scope="row">Every other route, and a judge pointed at a server of your own</th>
+<td>none</td>
+<td>everything is sent inside the request</td>
+</tr>
+</tbody></table></div>
+
+                <p>A file is uploaded once per process for a provider and key, however many items, criteria and judges send it. Storing an upload is free on all three providers. The file's content is billed as input tokens in each request that refers to it, as it would be inside the request.</p>
+
+                <p>AutoRubric does not delete what it uploads. Until an upload expires, anyone with a key to the same OpenAI project or Anthropic workspace can read it. To keep every file inside the request, where the provider's own request limit applies, turn uploads off:</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="n">judge</span> <span class="o">=</span> <span class="n">LLMConfig</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">&quot;anthropic/claude-haiku-4-5&quot;</span><span class="p">,</span> <span class="n">upload_media_over_mb</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code></pre></div>
+
+                <h2 id="how-are-usage-and-cost-recorded">How are usage and cost recorded?</h2>
+
+                <p>The decision-model APIs report usage in different shapes, so AutoRubric reads each one's own usage object. Cost comes from a different place for each provider.</p>
+
+                <div class="table-wrap"><table>
+<thead><tr>
+<th scope="col">Provider</th>
+<th scope="col">Cost of a request</th>
+</tr></thead><tbody>
+<tr>
+<th scope="row">OpenRouter</th>
+<td>the cost OpenRouter reports for the request</td>
+</tr>
+<tr>
+<th scope="row">OpenAI</th>
+<td>the tokens at the Decisions prices in LiteLLM's price map, with cached input tokens at their own prices</td>
+</tr>
+<tr>
+<th scope="row">Gemini</th>
+<td>the tokens at the model's prices in LiteLLM's price map</td>
+</tr>
+<tr>
+<th scope="row">TypeSafe, and models you serve yourself</th>
+<td>unknown until you set <code>input_cost_per_token</code></td>
+</tr>
+</tbody></table></div>
+
+                <p>Gemini also reports its input tokens by modality, which AutoRubric records as <code>input_tokens_by_modality</code> on the report's token usage. Gemini counts a video's frames and a PDF's pages as image tokens.</p>
+
+                <p>To check the accounting we sent one request to each hosted API: the same two-sentence essay with the same three questions. The counts are each API's own.</p>
+
+                <div class="table-wrap"><table>
+<thead><tr>
+<th scope="col">Decision model</th>
+<th scope="col" class="num">Input tokens</th>
+<th scope="col" class="num">Cost of the request</th>
+<th scope="col" class="num">Cost of 1,000 such requests</th>
+</tr></thead><tbody>
+<tr>
+<th scope="row">OpenAI Decisions API (backed by GPT-6-Luna)</th>
+<td class="num">402</td>
+<td class="num">$0.0000402</td>
+<td class="num">$0.040</td>
+</tr>
+<tr>
+<th scope="row"><code>gemini/gemini-decision-1</code></th>
+<td class="num">247</td>
+<td class="num">$0.0000247</td>
+<td class="num">$0.025</td>
+</tr>
+<tr>
+<th scope="row"><code>openrouter/microsoft/microsoft-decision-1.1</code></th>
+<td class="num">126</td>
+<td class="num">$0.0000053</td>
+<td class="num">$0.005</td>
+</tr>
+</tbody></table></div>
+
+                <p>These are prices in December 2026 for one small request. Token counts grow with the submission and the number of criteria.</p>
+
+                <h2 id="do-i-have-to-change-my-code-to-upgrade">Do I have to change my code to upgrade?</h2>
+
+                <p>In one case. A self-hosted model that speaks TypeSafe's wire format, and whose own id begins with <code>openai/</code>, <code>gemini/</code>, <code>openrouter/</code> or <code>systemone/</code>, used to be sent to your endpoint. That name now selects the other provider's API. Write the TypeSafe prefix in front of it: <code>typesafe/openai/my-model</code> sends <code>openai/my-model</code> to your endpoint, as before.</p>
+
+                <p>Requests and cache keys for Jev, and for LLM judges sent text and images, are unchanged. The <a href="https://github.com/delip/autorubric/blob/main/upgrade-notes/1.8.0.md">upgrade notes</a> list the smaller changes.</p>
+
+                <h2 id="where-to-go-next">Where to go next</h2>
+
+                <ul class="next wide">
+                    <li><a href="https://autorubric.org/docs/cookbook/media-inputs/">Grading Audio, Video and PDFs</a>, <code>Media</code> in submissions and dataset files, with both kinds of judge</li>
+                    <li><a href="https://autorubric.org/docs/api/llm/#audio-video-and-pdfs-in-prompts">Audio, Video and PDFs in Prompts</a>, how an LLM judge is sent each kind, and uploads</li>
+                    <li><a href="https://autorubric.org/docs/cookbook/decision-models/">Decision-Model Judges</a>, the providers, framings, limits and the confidence cascade</li>
+                    <li><a href="https://autorubric.org/docs/cookbook/open-decision-models/">Running an Open Decision Model</a>, <code>d1-omni-600M</code> in process and behind a server</li>
+                    <li><a href="https://github.com/delip/autorubric/blob/main/upgrade-notes/1.8.0.md">Upgrade notes</a>, what changes when you move to 1.8.0</li>
+                </ul>
+
+                <nav class="post-foot wide" aria-label="Tags">
+                    <ul class="tags">
+                        <li><a class="tag" href="/blog/tags/release/">release</a></li>
+                        <li><a class="tag" href="/blog/tags/decision-models/">decision-models</a></li>
+                        <li><a class="tag" href="/blog/tags/media/">media</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </article>
+    </main>
+
+    <!-- blog:footer:start -->
+    <footer>
+        <div class="container">
+            <p>&copy; <span data-year>2026</span> Delip Rao. MIT License.</p>
+            <div class="footer-links">
+                <a href="https://github.com/delip/autorubric">GitHub</a>
+                <a href="https://pypi.org/project/autorubric/">PyPI</a>
+                <a href="/blog/">Blog</a>
+                <a href="/blog/feed.xml">Feed</a>
+                <a href="/docs/">Docs</a>
+            </div>
+        </div>
+    </footer>
+    <script>
+        document.querySelectorAll('[data-year]').forEach(function (el) {
+            el.textContent = new Date().getFullYear();
+        });
+    </script>
+    <!-- blog:footer:end -->
+
+    <script>
+        (function () {
+            // Copy buttons on code blocks. Without the Clipboard API (or without
+            // JavaScript) there is no button; the code is plain selectable text.
+            if (navigator.clipboard && window.isSecureContext) {
+                document.querySelectorAll('.code-block').forEach(function (block) {
+                    var code = block.querySelector('pre code');
+                    if (!code) return;
+                    var button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'copy-code';
+                    button.textContent = 'Copy';
+                    button.setAttribute('aria-label', 'Copy code');
+                    var status = document.createElement('span');
+                    status.className = 'sr-only';
+                    status.setAttribute('aria-live', 'polite');
+                    var timer;
+                    button.addEventListener('click', function () {
+                        navigator.clipboard.writeText(code.textContent.replace(/\n$/, '')).then(function () {
+                            button.textContent = 'Copied';
+                            button.dataset.state = 'copied';
+                            status.textContent = 'Copied';
+                            clearTimeout(timer);
+                            timer = setTimeout(function () {
+                                button.textContent = 'Copy';
+                                delete button.dataset.state;
+                                status.textContent = '';
+                            }, 2000);
+                        }, function () {
+                            button.textContent = 'Copy failed';
+                        });
+                    });
+                    block.appendChild(button);
+                    block.appendChild(status);
+                });
+            }
+
+            // Contents rail: open and pinned from 1100px, a closed disclosure below.
+            var details = document.querySelector('.toc details');
+            var wide = window.matchMedia('(min-width: 1100px)');
+            function syncRail() { if (details) details.open = wide.matches; }
+            syncRail();
+            if (wide.addEventListener) wide.addEventListener('change', syncRail);
+
+            // Mark the section being read in the rail.
+            var links = Array.prototype.slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+            var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+            var pending = false;
+            function markCurrent() {
+                pending = false;
+                var current = 0;
+                for (var i = 0; i < targets.length; i++) {
+                    if (targets[i] && targets[i].getBoundingClientRect().top <= 120) current = i;
+                }
+                links.forEach(function (a, i) {
+                    if (i === current) a.setAttribute('aria-current', 'location');
+                    else a.removeAttribute('aria-current');
+                });
+            }
+            window.addEventListener('scroll', function () {
+                if (!pending) { pending = true; window.requestAnimationFrame(markCurrent); }
+            }, { passive: true });
+            markCurrent();
+        })();
+    </script>
+</body>
+
+</html>
