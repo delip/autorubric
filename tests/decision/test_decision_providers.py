@@ -1072,7 +1072,7 @@ class TestRetries:
         with pytest.raises(DecisionModelRequestError) as raised:
             asyncio.run(client.ask({"submission": "x"}, {}))
         assert "sk-very-secret" not in str(raised.value)
-        assert "OpenAI's Decisions API answered HTTP 500" in str(raised.value)
+        assert "The OpenAI Decisions API answered HTTP 500" in str(raised.value)
 
 
 # ---------------------------------------------------------------------------------------

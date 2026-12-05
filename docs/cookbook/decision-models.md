@@ -103,7 +103,7 @@ my_dm = DecisionModelConfig(
 
 Such a judge sends its requests through the TypeSafe SDK, which needs an API key and sends images as multipart bodies. For a server that takes plain JSON, use [`systemone/`](#an-open-model-behind-an-http-server). To send a TypeSafe-served model whose own id begins with another provider's name, write the TypeSafe prefix too: `"typesafe/openai/x"` sends `"openai/x"` to TypeSafe.
 
-#### OpenAI
+#### OpenAI Decisions API (backed by GPT-6-Luna)
 
 ```python
 luna = DecisionModelConfig(model="openai/gpt-6-luna")  # reads OPENAI_API_KEY
@@ -117,7 +117,7 @@ Requests go to `https://api.openai.com/v1/decisions`, or to `OPENAI_BASE_URL` wh
 gemini = DecisionModelConfig(model="gemini/gemini-decision-1")  # reads GEMINI_API_KEY
 ```
 
-`GOOGLE_API_KEY` is read when `GEMINI_API_KEY` is not set. `gemini-decision-1` is the one decision model here that takes audio, video and PDFs as well as images (see [Audio, video and PDFs](image-inputs.md#audio-video-and-pdfs)).
+`GOOGLE_API_KEY` is read when `GEMINI_API_KEY` is not set. `gemini-decision-1` is the one decision model here that takes audio, video and PDFs as well as images (see [Grading Audio, Video and PDFs](media-inputs.md)).
 
 #### OpenRouter
 
@@ -139,20 +139,10 @@ from system_one_server import d1_backend  # examples/system_one_server.py in the
 local = DecisionModelConfig(
     model="LiquidAI/d1-omni-600M",
     backend=d1_backend("LiquidAI/d1-omni-600M"),  # loads the model once, with transformers
-    capabilities={"provider": "liquid", "images": True, "audio": True},
 )
 ```
 
-`d1_backend` needs `pip install "transformers>=5.15" torch torchvision pillow soundfile`. AutoRubric itself imports neither `torch` nor `transformers`.
-
-A backend is called as `backend(state, questions)`. For an item that holds media it is also passed `assets=`, so a backend used only for text needs no such parameter. It returns `{"answers": {...}}`, optionally with `"usage": {"input_tokens": ..., "output_tokens": ...}`, in the shapes given under [The System One JSON protocol](#the-system-one-json-protocol). The result must be JSON-serializable, since the response cache stores it.
-
-- A plain function runs in a worker thread, and a coroutine function is awaited.
-- One call runs at a time unless `max_parallel_requests` allows more.
-- `timeout` and `max_retries` do not apply. An exception from the backend fails that item's criteria.
-- `backend` cannot be combined with `api_base`, `api_key`, `extra_headers` or a provider prefix; each raises `ValueError`.
-- The callable takes no part in comparing configs, and an experiment's manifest records the judge's provider as `"local"` and never the callable.
-- The response cache keys a backend's answers by `model`, so give two different models different ids.
+`backend` cannot be combined with `api_base`, `api_key`, `extra_headers` or a provider prefix; each raises `ValueError`. `timeout` and `max_retries` do not apply to it.
 
 #### An open model behind an HTTP server
 
@@ -163,70 +153,15 @@ served = DecisionModelConfig(
     model="systemone/LiquidAI/d1-omni-600M",
     api_base="http://localhost:8000",
 )
-remote = DecisionModelConfig(
-    model="systemone/LiquidAI/d1-omni-600M",
-    api_base="https://models.example.org",
-    api_key="...",  # sent as a bearer token; no environment variable is read
-)
 ```
 
-`examples/system_one_server.py` in the repository is a reference server on the standard library. It serves `d1-omni-600M` with
-
-```bash
-python examples/system_one_server.py --model LiquidAI/d1-omni-600M --port 8000
-```
-
-and its `serve(backend)` function puts any backend behind the same endpoint.
-
-#### The System One JSON protocol
-
-A `systemone/` judge sends `POST {api_base}/v1/systemone` with this body. The model id is sent without the `systemone/` prefix, and `assets` is present only when the item holds media.
-
-```json
-{
-  "model": "LiquidAI/d1-omni-600M",
-  "state": {"input": "Describe the chart.", "submission": "Sales rose. <image:9f2c...>"},
-  "questions": {
-    "c0": {"type": "noul", "instructions": "...", "criteria": {"true": "...", "false": "..."}},
-    "c1": {"type": "choice", "instructions": "...", "criteria": {"Poor": null, "Good": null}},
-    "c2": {"type": "score", "instructions": "...", "criteria": ["Low", "Medium", "High"]}
-  },
-  "assets": {
-    "<image:9f2c...>": {"type": "image", "format": "png", "data_base64": "iVBORw0..."}
-  }
-}
-```
-
-A bare yes/no question (`binary_framing="noul"`) has no `criteria`. A choice's `criteria` maps each option to its description, or to `null` when the rubric gives none. Each asset is keyed by the reference the state holds for it, `<kind:sha256>`, and has a `type` (`"image"`, `"audio"`, `"video"` or `"pdf"`), a `format` (the subtype of its media type: `"png"` or `"jpeg"` for an image, and for other media `"wav"`, `"mpeg"` for an MP3, `"mp4"`, `"pdf"` and so on) and its bytes in base64. This is the asset format OpenRouter's Decisions API uses.
-
-The server answers with
-
-```json
-{
-  "answers": {
-    "c0": {"type": "noul", "noul": 0.91},
-    "c1": {"type": "choice", "choice": "Good", "probabilities": {"Poor": 0.2, "Good": 0.8}},
-    "c2": {"type": "score", "score": 1.7, "probabilities": {"0": 0.1, "1": 0.1, "2": 0.8}}
-  },
-  "usage": {"input_tokens": 412, "output_tokens": 0}
-}
-```
-
-`noul` is the probability of yes, and a score's probabilities are keyed by level, counted from 0. A token count the server leaves out counts as 0. A backend receives the same `state`, `questions` and `assets` as arguments and returns the same answer object.
+[Running an Open Decision Model](open-decision-models.md) covers both routes: the requirements of `d1-omni-600M`, the reference server in `examples/system_one_server.py`, the JSON protocol a server must speak, writing a backend of your own, and how a backend is called, cached and recorded.
 
 #### Models the registry does not list
 
-AutoRubric's decision-model registry says what each listed model accepts beyond text. It lists the Jev models, `openai/gpt-6-luna`, `gemini/gemini-decision-1` and `openrouter/microsoft/microsoft-decision-1.1`. Any other model, an open model in particular, grades text without further setup, and raises `ValueError` for content that holds images or other media until you declare what it takes with `capabilities=`:
+AutoRubric's decision-model registry says what each listed model accepts beyond text. It lists the Jev models, the OpenAI Decisions API (backed by GPT-6-Luna), named `openai/gpt-6-luna`, `gemini/gemini-decision-1` and `openrouter/microsoft/microsoft-decision-1.1`. Any other model, an open model in particular, grades text without further setup, and raises `ValueError` for content that holds images or other media until you declare what it takes with `capabilities=`, such as `capabilities={"provider": "liquid", "images": True, "audio": True}`. [Declaring a model's capabilities](../api/decision-models.md#declaring-a-models-capabilities) gives the entry's format.
 
-```python
-served = DecisionModelConfig(
-    model="systemone/LiquidAI/d1-omni-600M",
-    api_base="http://localhost:8000",
-    capabilities={"provider": "liquid", "images": True, "audio": True},
-)
-```
-
-[Declaring a model's capabilities](../api/decision-models.md#declaring-a-models-capabilities) gives the entry's format.
+`examples/decision_model_providers.py` in the repository grades one small rubric with each of OpenAI, Gemini and OpenRouter that has a key set, and prints the verdicts, usage and cost.
 
 #### Endpoints, limits and retries
 

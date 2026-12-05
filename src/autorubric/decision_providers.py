@@ -7,7 +7,8 @@ the mapping from answers to reports. It also holds the TypeSafe client
 
 This module holds the other clients, all subclasses of ``_DecisionClient``:
 
-- ``_OpenAIClient``: OpenAI's Decisions API (``openai/`` models, e.g. ``openai/gpt-6-luna``).
+- ``_OpenAIClient``: the OpenAI Decisions API (backed by GPT-6-Luna): ``openai/`` models,
+  e.g. ``openai/gpt-6-luna``.
 - ``_GeminiClient``: Gemini's Decisions API (``gemini/`` models, e.g.
   ``gemini/gemini-decision-1``).
 - ``_OpenRouterClient``: OpenRouter's Decisions API (``openrouter/`` models, e.g.
@@ -495,7 +496,7 @@ class _HttpDecisionClient(_PlainDecisionClient):
         if not base_url:
             raise ValueError(
                 f"Decision model {config.model!r} needs DecisionModelConfig.api_base: the "
-                f"base URL of its {self.label} server"
+                "base URL of the server that serves it"
             )
         self._base_url = base_url.rstrip("/")
         key_hint = "DecisionModelConfig.api_key" + "".join(
@@ -581,7 +582,7 @@ class _HttpDecisionClient(_PlainDecisionClient):
                 ) from None
             if name.lower() in self.owned_headers:
                 raise ValueError(
-                    f"{source} cannot set {name!r}: the {self.label} client sets that header "
+                    f"{source} cannot set {name!r}: the decision-model client sets that header "
                     "itself on every request. Set the API key with api_key."
                 )
 
@@ -841,7 +842,7 @@ _LARGE_REQUEST_TOKENS = 272_000
 
 
 class _OpenAIClient(_HttpDecisionClient):
-    """Client of OpenAI's Decisions API: ``openai/`` models, e.g. ``openai/gpt-6-luna``.
+    """Client of the OpenAI Decisions API (backed by GPT-6-Luna): ``openai/`` models.
 
     ``POST https://api.openai.com/v1/decisions`` with the bearer ``OPENAI_API_KEY``. The
     state is sent as one user message holding it as structured JSON (an ``input_json``
@@ -859,7 +860,7 @@ class _OpenAIClient(_HttpDecisionClient):
     """
 
     provider = "openai"
-    label = "OpenAI's Decisions API"
+    label = "The OpenAI Decisions API"
     default_base_url = "https://api.openai.com/v1"
     base_url_env = "OPENAI_BASE_URL"
     path = "/decisions"

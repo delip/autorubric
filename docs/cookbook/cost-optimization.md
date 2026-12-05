@@ -173,6 +173,24 @@ For a 10-criterion rubric and a 1,000-token submission, that is roughly 3,400-5,
 
 [Holistic Rubric grading](single-call-grading.md) walks through that comparison and reports a live one: on a 100-answer RiceChem sample, one call per item cost 1.8x less as LiteLLM recorded it (3.8x at list price) and ran 2.0x faster, but graded stricter.
 
+A [decision model](decision-models.md) also grades the whole rubric in one request, and reports usage and cost on the same fields. Where its cost comes from depends on the provider:
+
+| Decision model | Cost of a request |
+|---|---|
+| `openrouter/...` | the cost OpenRouter reports for the request |
+| `openai/...` | the tokens at the Decisions prices in LiteLLM's price map, with tokens read from and written to OpenAI's prompt cache at their own prices |
+| `gemini/...` | the tokens at the model's prices in LiteLLM's price map |
+| TypeSafe (Jev), `systemone/...`, `backend=` | input tokens times `input_cost_per_token`; unknown, and left out of `completion_cost`, until you set it |
+
+Setting `input_cost_per_token` replaces the provider's figure for any of them. Gemini's decision model also splits its input tokens by modality, which shows what the media in a submission cost:
+
+```python
+print(report.token_usage.input_tokens_by_modality)
+# {'text': 686, 'image': 540, 'audio': 225}
+```
+
+Gemini counts a PDF's pages and a video's frames as `image` tokens. The field is `None` for every other judge. See [Cost](decision-models.md#cost) and [Grading Audio, Video and PDFs](media-inputs.md).
+
 ### Step 7: Compare Model Cost vs Accuracy
 
 Evaluate the same dataset with different models:

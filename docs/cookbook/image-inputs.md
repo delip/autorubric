@@ -13,7 +13,7 @@ Students hand in short data-analysis reports, each a chart with a caption that i
 - Grading them with a decision model (Jev), which fits each image into its limits
 - Writing image parts into a dataset file and loading it back
 - Which image formats each kind of judge accepts
-- Sending audio, video and PDFs to a decision model that takes them
+- Where audio, video and PDFs are covered
 
 ## The Solution
 
@@ -109,7 +109,7 @@ The length penalty counts words of text only, so an image adds nothing to it. Fe
 
 ### Step 3: Grade with a Decision Model
 
-A decision model answers the whole rubric in one request whatever `llm_calls` says. Jev accepts images from `jev-1.14.0` on, and so do `openai/gpt-6-luna`, `gemini/gemini-decision-1` and `openrouter/microsoft/microsoft-decision-1.1` (see [Providers](decision-models.md#providers)):
+A decision model answers the whole rubric in one request whatever `llm_calls` says. Jev accepts images from `jev-1.14.0` on, and so do the OpenAI Decisions API (backed by GPT-6-Luna), named `openai/gpt-6-luna`, `gemini/gemini-decision-1` and `openrouter/microsoft/microsoft-decision-1.1` (see [Providers](decision-models.md#providers)):
 
 ```python
 from autorubric import DecisionModelConfig, decision_model_capabilities
@@ -190,7 +190,7 @@ Loading opens no image, so a dataset whose figures are missing still loads, and 
 | LLM judges | The image's own format | Sends the original bytes as a `data:` URL, never converted or resized, and only to a model LiteLLM lists or you declare (`LLMConfig(images=True)`) as accepting images. The provider's limits on formats, size and number of images apply. |
 | Jev (`jev-1.14.0`, `jev-latest`) | PNG and JPEG only | Fits every image: converts GIF, WebP and other unsupported encodings, scales, and pads with white. |
 | Microsoft Decision 1.1 (`openrouter/microsoft/microsoft-decision-1.1`) | PNG and JPEG only | Fits every image as for Jev, into sides of 280 to 1568 pixels. |
-| `openai/gpt-6-luna`, `gemini/gemini-decision-1` | PNG and JPEG | Re-encodes an image where Jev's rules would (GIF, WebP, an animation, an EXIF rotation, a progressive JPEG) but never scales or pads it, since no side or size limit is enforced. |
+| OpenAI Decisions API (backed by GPT-6-Luna), `openai/gpt-6-luna`; `gemini/gemini-decision-1` | PNG and JPEG | Re-encodes an image where Jev's rules would (GIF, WebP, an animation, an EXIF rotation, a progressive JPEG) but never scales or pads it, since no side or size limit is enforced. |
 
 PNG and JPEG are the safe choice for every judge. GIF and WebP are not accepted by every provider or model: some take only still GIFs, some do not list GIF at all, and a local model may read neither. A provider that refuses an image usually answers with a bad-request error, and the criterion then abstains (`CANNOT_ASSESS`) with the error on its report. If that happens, convert those images to PNG before grading:
 
@@ -212,64 +212,7 @@ def as_png(path: str) -> Image:
 
 ### Audio, video and PDFs
 
-`Media` is the class for everything in a submission that is not text: an image, an audio clip, a video or a PDF. `Image` is the same class under the name it had when it held images only, so `Media("chart.png")` and `Image("chart.png")` build the same object, and existing code keeps working.
-
-```python
-from autorubric import DecisionModelConfig, Media
-from autorubric.graders import CriterionGrader
-
-submission = [
-    "Recording of the support call: ",
-    Media("call_0412.mp3"),
-    " Slides the agent shared: ",
-    Media("deck.pdf"),
-    Media("whiteboard.png"),
-]
-grader = CriterionGrader(judge_model_config=DecisionModelConfig(model="gemini/gemini-decision-1"))
-report = await rubric.grade(to_grade=submission, grader=grader)
-```
-
-`Media.kind` is `"image"`, `"audio"`, `"video"` or `"pdf"`, and `Media.media_type` is the full type, such as `"audio/mpeg"`. The type is found in this order:
-
-1. The `media_type` argument, when it names an audio or video type or `"application/pdf"`. Nothing checks the bytes against it.
-2. The bytes, when Pillow reads them as a PNG, JPEG, GIF or WebP image. An image is always recognised this way, whatever its file is called.
-3. A file's extension (`.mp3`, `.wav`, `.flac`, `.m4a`, `.mp4`, `.mov`, `.webm`, `.pdf` and other common audio and video extensions, the same on every platform). Give `media_type` for a file with an unusual extension.
-
-A file therefore needs no `media_type` when its extension says what it is. Audio, video or PDF bytes held in memory do need it:
-
-```python
-clip = Media(wav_bytes, media_type="audio/wav")
-```
-
-Which judges take which kinds:
-
-| Judge | Images | Audio | Video | PDF |
-|-------|--------|-------|-------|-----|
-| `gemini/gemini-decision-1` | yes | yes | yes | yes |
-| `openai/gpt-6-luna` | yes | no | no | no |
-| `openrouter/microsoft/microsoft-decision-1.1` | yes | no | no | no |
-| Jev (`jev-1.14.0`, `jev-latest`) | yes | no | no | no |
-| An open model (`systemone/` or `backend=`) | as its `capabilities` declare | | | |
-| LLM judges | yes | no | no | no |
-
-LLM judges are sent text and images only. Audio, video and PDFs are not supported for them yet, and that includes the escalation judges of a cascade, so an item holding such media cannot be graded by a cascade. Before any judge is called, the grader checks that every judge takes every kind the item holds. If one does not, the grade raises `ValueError` naming the judge, and no request is sent.
-
-Audio, video and PDFs are sent as their own bytes, never converted or resized. A decision model's state refers to each by kind and SHA-256, as `<audio:...>`, `<video:...>` or `<pdf:...>`, the way it refers to an image as `<image:...>`. Gemini receives media inline in the request, so an item's media together must fit the API's inline request limit. AutoRubric does not use Gemini's Files API.
-
-In a dataset file, audio, video and PDFs are `{"media": "<path>"}` objects. A `"media_type"` key is written beside the path when you gave one. Images stay `{"image": "<path>"}`, so existing dataset files are unchanged:
-
-```json
-{
-  "submission": [
-    "Recording: ", {"media": "calls/0412.mp3"},
-    " Slides: ", {"media": "calls/0412_deck.bin", "media_type": "application/pdf"},
-    {"image": "calls/0412_whiteboard.png"}
-  ],
-  "description": "call 0412"
-}
-```
-
-The memory warning above matters more for video, since one file can be tens of megabytes. Set `max_concurrent_items` for such datasets.
+`Image` is one name of `Media`, the class for everything in a submission that is not text: an image, an audio clip, a video or a PDF. `Media("chart.png")` and `Image("chart.png")` build the same object, so the code on this page works with either name. Audio, video and PDFs go to a judge that takes them: a decision model such as `gemini/gemini-decision-1`, or an LLM whose model takes the kind, such as `gemini/gemini-2.5-flash` (all three) or a Claude or OpenAI chat model (PDFs). [Grading Audio, Video and PDFs](media-inputs.md) is the recipe for those kinds: how a file's type is found, which judges take which kinds, when a file is uploaded to the provider, usage by modality, and `{"media": "<path>"}` parts in dataset files.
 
 !!! note "Custom graders"
     The abstract `Grader.judge` is annotated with `Content` for `to_grade`, `query` and `reference_submission`, where it was `str` before. A custom grader whose `judge` still annotates them as `str` runs exactly as before, but a type checker now reports its override as incompatible; annotate them as `Content` (`from autorubric import Content`). `Grader.grade` now raises `TypeError` for a query or reference submission that is not `Content`, such as a number or a list holding one. A custom grader whose judges read only text can check for images with `isinstance(to_grade, str)`.
@@ -282,11 +225,12 @@ The memory warning above matters more for video, since one file can be tens of m
 - **Both `llm_calls` modes take images**: an LLM judge receives them in each call per criterion by default, or once per item with `"per_item"`
 - **Decision models** get images fitted into the limits their registry entry (or declared `capabilities`) gives (PNG or JPEG, 280 to 1568 pixels per side for Jev)
 - **Dataset files** hold images as `{"image": "<path>"}` parts, resolved against the file's directory
-- **`Media`** holds audio, video and PDFs as well as images; `gemini/gemini-decision-1` takes all four kinds, and LLM judges take images only
+- **`Media`** holds audio, video and PDFs as well as images, and `Image` is the same class; see [Grading Audio, Video and PDFs](media-inputs.md)
 
 ## Going Further
 
 - [Holistic Rubric grading](single-call-grading.md) - Validate `llm_calls="per_item"` on labelled data
-- [Decision-Model Judges](decision-models.md) - Jev alone, in a panel, or as a cascade's first pass
+- [Grading Audio, Video and PDFs](media-inputs.md) - Recordings, videos and PDF documents with a decision model that takes them
+- [Decision-Model Judges](decision-models.md) - A decision model alone, in a panel, or as a cascade's first pass
 - [Managing Datasets](managing-datasets.md) - Saving, loading and splitting datasets
 - [API Reference: Core Grading](../api/core-grading.md#submissions-with-images) - `Image`, `Content` and `ToGradeInput`

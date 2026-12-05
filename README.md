@@ -99,6 +99,7 @@ Full documentation, API reference, and a cookbook with several dozen recipes are
 | Project site  | [autorubric.org](https://autorubric.org)                              |
 | API reference | [autorubric.org/docs/api](https://autorubric.org/docs/api/)           |
 | Cookbook      | [autorubric.org/docs/cookbook](https://autorubric.org/docs/cookbook/) |
+| Upgrade notes | [upgrade-notes/](upgrade-notes/), one file per release                |
 
 ## Using AutoRubric in Claude Code, Codex, Gemini CLI, and other coding agents
 
@@ -187,11 +188,12 @@ When writing or editing code that uses AutoRubric:
 | Per-criterion explanations | Every LLM verdict includes the judge's reasoning                         |
 | 100+ LLM providers         | OpenAI, Anthropic, Google, Azure, Groq, Ollama, and more via LiteLLM     |
 | Ensemble judging           | Combine multiple judges, LLMs and decision models alike, with configurable aggregation strategies |
-| Decision-model judges      | One request per item with TypeSafe's Jev, OpenAI's `gpt-6-luna`, Gemini's `gemini-decision-1`, Microsoft Decision 1.1 through OpenRouter, or an open System One model run locally or served over HTTP, alone or as a cheap first pass with an LLM fallback |
+| Decision-model judges      | One request per item with TypeSafe's Jev, the OpenAI Decisions API (backed by GPT-6-Luna), Gemini's `gemini-decision-1`, Microsoft Decision 1.1 through OpenRouter, or an open System One model run locally or served over HTTP, alone or as a cheap first pass with an LLM fallback |
 | Holistic rubric grading    | Grade an item's whole rubric in one LLM call instead of one per criterion (`llm_calls="per_item"`); offered for completeness, per-criterion grading is recommended |
 | Few-shot calibration       | Provide labeled examples to LLM judges to improve grading consistency    |
 | Multi-choice criteria      | Ordinal and nominal scales beyond binary met/unmet verdicts              |
-| Image inputs               | Submissions, prompts and references that hold images (`Image`), graded by vision LLMs and Jev |
+| Image inputs               | Submissions, prompts and references that hold images (`Image`), graded by vision LLMs and decision models |
+| Audio, video and PDFs      | The same content can hold recordings, videos and PDFs (`Media`), graded by LLMs and decision models whose model accepts the kind; large files are uploaded to the provider |
 | Batch evaluation           | High-throughput `EvalRunner` with checkpointing and resumption           |
 | Metrics & validation       | Agreement metrics, bootstrap confidence intervals, distribution analysis |
 | Length penalty             | Configurable penalty for overly long responses                           |

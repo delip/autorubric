@@ -127,6 +127,7 @@ exclude = [
     "tests/",
     "docs/",
     "blog/",
+    "upgrade-notes/",
     "dist/",
     ".github/",
     ".claude/",

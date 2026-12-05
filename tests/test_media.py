@@ -194,14 +194,14 @@ class TestWhichJudgesTakeMedia:
 
         return run
 
-    def test_an_llm_judge_is_never_sent_audio_video_or_a_pdf(self) -> None:
-        config = LLMConfig(model="openai/gpt-5.6-luna", images=True)
-        for media in (
-            Media(WAV, media_type="audio/wav"),
-            Media(MP4, media_type="video/mp4"),
-            Media(PDF, media_type="application/pdf"),
+    def test_an_llm_judge_not_known_to_take_a_kind_is_never_sent_it(self) -> None:
+        config = LLMConfig(model="acme/unlisted-1", images=True)
+        for media, names in (
+            (Media(WAV, media_type="audio/wav"), "audio"),
+            (Media(MP4, media_type="video/mp4"), "video"),
+            (Media(PDF, media_type="application/pdf"), "PDFs"),
         ):
-            with pytest.raises(ValueError, match="LLM judges are sent text and images only"):
+            with pytest.raises(ValueError, match=f"does not list as accepting {names}"):
                 self.grade(config, ["See: ", media])
 
     def test_a_decision_model_declared_to_take_a_kind_is_sent_it(self) -> None:

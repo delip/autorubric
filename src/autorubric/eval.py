@@ -241,6 +241,9 @@ def _llm_judge_entry(judge: Any, judge_id: str, model: str, config: Any) -> dict
     Last, ``images`` is recorded when the config declares it (``True`` or ``False``): it
     decides whether the judge may be sent images, so it is part of how a run was graded,
     though it enters no request. Unset (None, LiteLLM's model map asked), it is left out.
+    ``audio``, ``video`` and ``pdf`` follow it, recorded the same way, and then
+    ``upload_media_over_mb`` when it is not the default 10 (``None``, never upload, is
+    recorded as ``null``): it decides which media are uploaded to the provider.
     ``thinking`` is the normalized ``get_thinking_config()`` as ``{"level": ...,
     "budget_tokens": ...}``, the level as its plain string, or None for a budget given with
     no level (``budget_tokens``, when not None, is what is sent, the level otherwise). A
@@ -271,9 +274,14 @@ def _llm_judge_entry(judge: Any, judge_id: str, model: str, config: Any) -> dict
     seed = getattr(config, "seed", None)
     if isinstance(seed, int) and not isinstance(seed, bool):
         entry["seed"] = seed
-    images = getattr(config, "images", None)
-    if isinstance(images, bool):
-        entry["images"] = images
+    for flag in ("images", "audio", "video", "pdf"):
+        declared = getattr(config, flag, None)
+        if isinstance(declared, bool):
+            entry[flag] = declared
+    over = getattr(config, "upload_media_over_mb", 10)
+    is_size = isinstance(over, (int, float)) and not isinstance(over, bool)
+    if over is None or (is_size and over != 10):
+        entry["upload_media_over_mb"] = over
     return entry
 
 

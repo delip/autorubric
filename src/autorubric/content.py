@@ -327,7 +327,7 @@ class Media:
         ``media_type``.
 
         Raises:
-            As ``media_type``.
+            OSError: If a file-backed image's file cannot be read (as ``media_type``).
         """
         kind = _kind_of(self.media_type)
         assert kind is not None  # every media type media may have names a kind

@@ -170,6 +170,47 @@ A grader does not leave the model question to the provider. `CriterionGrader` se
 
 Any other value raises `ValueError` when the config is built (`1` and `"yes"` are not declarations). A judge that is not known to accept images raises `ValueError` from the grade, naming the judge and the model, before any judge of the grader sends a request. `fill_ground_truth` raises it too, rather than leaving each item with an image out. `LLMClient.generate` itself does not check, so a direct call sends what it is given. Text-only grading never reads `images` or the map, and the field is never sent, so text requests and cache keys are unchanged. An experiment manifest records `images` for a judge only when it is set.
 
+## Audio, Video and PDFs in Prompts
+
+A prompt can also hold an audio clip, a video or a PDF, each a `Media`. An LLM judge is sent one only when it is known to accept that kind, decided as for images, per kind:
+
+| Field | With `None` (default), LiteLLM's model map confirms the kind when the model's entry has |
+|-------|------------------------------------------------------------------------------------------|
+| `audio` | `supports_audio_input: true`, or `"audio"` in `supported_modalities` |
+| `video` | `supports_video_input: true`, or `"video"` in `supported_modalities` |
+| `pdf` | `supports_pdf_input: true` |
+
+A flag that is `false` refuses the kind whatever the modality list says. `True` or `False` on the field is your declaration and wins over the map, for example `LLMConfig(model="ollama/qwen3-omni", audio=True)`. A judge not known to accept a kind raises `ValueError` from the grade, naming the judge, the model and the kind, before any judge sends a request.
+
+Each kind is written as the content part its provider reads:
+
+| Kind | OpenAI-style providers (`openai`, `azure`, `openrouter`, OpenAI-compatible servers) | Every other provider |
+|------|--------------------------------------------------------------------------------------|----------------------|
+| PDF | a `file` part holding a `data:` URL and a `filename` | a `file` part holding a `data:` URL and the media type as `format` |
+| Audio | an `input_audio` part holding the base64 bytes and `"wav"` or `"mp3"` | the same `file` part |
+| Video | a `file` part holding a `data:` URL and a `filename` | the same `file` part |
+
+These shapes were chosen because a part of the wrong shape can vanish without an error. LiteLLM drops an `input_audio` part sent to Claude and a `video_url` part sent to Gemini, and the model then answers as if nothing was attached. Every shape above is one the provider either reads or refuses with an error. On an OpenAI-style provider, an audio clip that is neither wav nor mp3 raises `ValueError` from the grade before any request. The media are sent as their own bytes and are never converted.
+
+OpenAI's audio models (`gpt-audio`, `gpt-audio-mini`) read the `input_audio` part in a plain `LLMClient.generate` call, but they refuse structured output, which every judge call uses. They cannot be judges.
+
+### Uploads
+
+A file larger than `LLMConfig.upload_media_over_mb` megabytes (default 10) is uploaded to the provider's files API, and the request refers to it with a `file` part naming its file id. The same size bounds the media one request carries: when they exceed it together, the largest are uploaded until the rest fit. `None` never uploads. Images are always sent inside the request, though they count towards what the request carries.
+
+| Provider | Uploaded kinds | Upload call | Lifetime |
+|----------|----------------|-------------|----------|
+| `openai` | PDF | LiteLLM's `acreate_file`, `purpose="user_data"` | 24 hours (`expires_after`) |
+| `anthropic` | PDF | `POST /v1/files` | 24 hours (`expires_in_seconds`) |
+| `gemini` | PDF, audio, video | LiteLLM's `acreate_file` | 48 hours, set by Gemini |
+| every other | none | | |
+
+Files are uploaded only to the provider's own API. A judge whose `api_base`, or whose provider's base-URL environment variable (`OPENAI_BASE_URL`, `ANTHROPIC_BASE_URL` and their older names), names another host is sent everything inside the request, since a gateway or a local server may have no files API. AutoRubric does not delete uploads. One file is uploaded once per process for a provider and key, identified by its SHA-256, and uploaded again when less than an hour of its lifetime is left. After a Gemini upload the client waits until Gemini has processed the file. If a request fails because the provider no longer has a file, the file is uploaded once more and the request is sent again. A failed upload is classified like a failed request: a bad key raises as a configuration error, and anything else fails the calls that needed the file.
+
+The response cache key does not depend on how the media travel. A prompt is keyed by the SHA-256 of its text and its media's bytes, so a reply cached for a request that held a file is reused for one that refers to it by id, and a cache hit uploads nothing. An experiment manifest records `audio`, `video` and `pdf` for a judge only when they are set, and `upload_media_over_mb` only when it is not 10.
+
+Live requests confirmed these shapes for OpenAI, Anthropic and Gemini's own API. Other routes are sent the same parts without a live check. [Grading Audio, Video and PDFs](../cookbook/media-inputs.md) is the recipe.
+
 ## Prompt Caching (Anthropic)
 
 Reduce latency and cost on repeated calls. Enabled by default, it arranges per-criterion requests so that providers can reuse what an item's calls share:
@@ -270,6 +311,8 @@ Type alias for thinking parameter (level or budget).
 ## classify_grading_error
 
 Classify an exception raised while grading a single criterion into an [`ErrorCategory`](#errorcategory). The grading pipeline uses the result to route a failed judge call: `infrastructure` and `parse` errors are treated as abstentions (mapped to `CANNOT_ASSESS` / `na=True` and excluded from scoring under the default `SKIP` strategy), while `unknown` errors fall back to a conservative worst-case verdict. These verdicts only stand in for failed calls: an item whose every criterion's judgment failed has no score, and its report's `error` begins `Every criterion's judgment failed:`. Configuration errors (LiteLLM's `UnsupportedParamsError`, 401, 402, 403 and 404 errors from the provider or from TypeSafe (a 402 Payment Required says the account has no credits left), and the OpenAI SDK's refusal to build its client, e.g. with no OpenAI or Azure API key, which LiteLLM reports as an `InternalServerError`, or an `APIError` for Azure) still classify as `infrastructure`, but the grader never routes them: they fail every call the judge makes, so the grade raises a `ValueError` naming the judge, chained from the original exception. Item-specific 400s such as `ContextWindowExceededError` still abstain.
+
+The decision-model clients for OpenAI, Gemini, OpenRouter and `systemone/` servers raise [`DecisionModelRequestError`](decision-models.md#decisionmodelrequesterror), which carries its own routing: `classify_grading_error` returns the error's `category`, and its `configuration` flag says whether the grade raises instead of abstaining.
 
 ::: autorubric.classify_grading_error
     options:

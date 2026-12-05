@@ -86,6 +86,24 @@ grader = CriterionGrader(
     If all judges are from the same family (e.g., all GPT models), they may
     make correlated errors.
 
+A panel can also mix judge kinds. [Decision models](decision-models.md) from any provider sit beside LLM judges, each with its own `judge_id`, and their votes are aggregated like any other:
+
+```python
+from autorubric import DecisionModelConfig, LLMConfig
+from autorubric.graders import CriterionGrader, JudgeSpec
+
+mixed = CriterionGrader(
+    judges=[
+        JudgeSpec(DecisionModelConfig(model="openai/gpt-6-luna"), "luna-dm"),
+        JudgeSpec(DecisionModelConfig(model="gemini/gemini-decision-1"), "gemini-dm"),
+        JudgeSpec(LLMConfig(model="openai/gpt-4.1-mini"), "gpt-mini"),
+    ],
+    aggregation="majority",
+)
+```
+
+Each decision model makes one request per item for the whole rubric, and the LLM judge makes its calls per criterion. A decision model's vote carries `probabilities` and a `confidence` and no `reason`, so the final reason comes from the LLM judge's votes. The two decision models here need `OPENAI_API_KEY` and `GEMINI_API_KEY` and no extra. [Mixed ensembles](decision-models.md#mixed-ensembles) has the details.
+
 ```mermaid
 flowchart LR
     S[Submission] --> J1[Judge 1]

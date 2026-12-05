@@ -56,16 +56,14 @@ Configuration of a decision-model judge: provider and endpoint, framings, thresh
 | `model` | API | Key read when `api_key` is `None` | Default base URL |
 | --- | --- | --- | --- |
 | no prefix, or `typesafe/` | TypeSafe System One, through the TypeSafe SDK | `TYPESAFE_API_KEY` | `https://api.typesafe.ai` (or `TYPESAFE_BASE_URL`) |
-| `openai/` | OpenAI's Decisions API | `OPENAI_API_KEY` | `https://api.openai.com/v1` (or `OPENAI_BASE_URL`) |
+| `openai/` | OpenAI Decisions API (backed by GPT-6-Luna) | `OPENAI_API_KEY` | `https://api.openai.com/v1` (or `OPENAI_BASE_URL`) |
 | `gemini/` | Gemini's Decisions API | `GEMINI_API_KEY`, else `GOOGLE_API_KEY` | `https://generativelanguage.googleapis.com/v1beta` |
 | `openrouter/` | OpenRouter's Decisions API | `OPENROUTER_API_KEY` | `https://openrouter.ai/api/alpha` |
 | `systemone/` | A System One server speaking plain JSON | none (`api_key` is optional) | none: `api_base` is required |
 
 `api_base` replaces the default for any provider. Only one leading prefix is read, and only these five, so `"my-org/rubric-dm-7b"` is a TypeSafe-protocol model sent under its whole id.
 
-### `backend`
-
-`DecisionModelConfig(model=..., backend=callable)` runs an open System One model in this process instead of calling an endpoint. The callable is invoked as `backend(state, questions)`, and with `assets=` as a keyword when the item holds media. It returns `{"answers": {...}}`, optionally with `"usage"`. A plain function runs in a worker thread and a coroutine function is awaited, one call at a time unless `max_parallel_requests` is set. `backend` cannot be combined with `api_base`, `api_key`, `extra_headers` or a provider prefix, and it takes no part in comparing configs. [An open model in this process](../cookbook/decision-models.md#an-open-model-in-this-process) shows one, and [The System One JSON protocol](../cookbook/decision-models.md#the-system-one-json-protocol) gives the shapes of the arguments and the result.
+The docstring above gives the full rules for each field, including `backend`, which runs an open System One model in this process. [Running an Open Decision Model](../cookbook/open-decision-models.md) shows a backend and the JSON protocol a `systemone/` server speaks.
 
 ---
 

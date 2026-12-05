@@ -217,3 +217,27 @@ Offline confidence-cascade tools, exported from `autorubric`. `escalation.py` im
 | `revise_rubric_held_out` | Revise rubric using held-out-specific prompt templates; guidelines as in `revise_rubric` |
 | `render_improvement_report_html` | Render consolidated HTML improvement report (in `_display.py`, private — not in `__all__`) |
 | `_match_issue_to_criteria` | Best-effort match of meta-rubric issues to rubric criterion indices (private) |
+
+## LLM media types (`llm.py`, `llm_media.py`)
+
+| Name | Description |
+|------|-------------|
+| `LLMConfig.audio`, `.video`, `.pdf` | `bool \| None`, default `None`, after `images`: whether the model accepts that kind, declared and validated as `images` (`ValueError` for anything but `None`/`True`/`False`). `None` asks LiteLLM's model map (`_litellm_accepts`). Never sent. |
+| `LLMConfig.upload_media_over_mb` | `float \| None`, default `10`: audio, video and PDF files larger than this many megabytes are uploaded to the provider; also the bound on the media one request carries. `None` never uploads. `ValueError` unless `None` or a finite number >= 0 (not a `bool`). `to_yaml` writes it only when not 10, and writes `None` explicitly so that it round-trips. |
+| `_MAP_FLAGS` | `llm.py`: kind -> (model-map flag, modality or `None`): `image` (`supports_vision`, none), `pdf` (`supports_pdf_input`, none), `audio` (`supports_audio_input`, `"audio"`), `video` (`supports_video_input`, `"video"`). |
+| `_entry_accepts(entry, kind) -> bool \| None` | What one model-map entry says: its flag when a `bool`, else `True` when the modality is in `supported_modalities`, else `None`. |
+| `_litellm_accepts(model, kind) -> bool` | The lookup for every kind (keys by `_map_keys`, provider match by `_same_provider`, no request). `_litellm_supports_vision(model)` is `_litellm_accepts(model, "image")`. |
+| `MediaPart` | `Callable[[Image], dict[str, Any]]`: writes one audio clip, video or PDF as a content part. Optional last argument of `_content_parts`, `_user_message`, `_marked`, `_cache_marked`, `_context_cache_marked`, `_breakpoint_marked` and `_prefix_reaches_cache_minimum`. |
+| `LLMClient._media_parts(model, user) -> tuple[MediaPart \| None, set[str]]` | The part writer for a prompt and the ids of the files uploaded for it; `(None, set())` for text and image-only prompts. |
+| `_file_name_in(file_id, message) -> bool` | Whether an error message names an uploaded file (Gemini's id by its last URL segment). |
+| `llm_media._provider(model, api_base=None) -> str \| None` | The provider LiteLLM sends the model to (`litellm.get_llm_provider`), else the name's first segment. |
+| `llm_media._OPENAI_STYLE`, `_INPUT_AUDIO_FORMATS`, `_UPLOADABLE` | Providers whose chat API is OpenAI's; the audio media types `input_audio` carries (`wav`, `mp3`); provider -> kinds its files API can hold. |
+| `llm_media._unsendable(media, provider) -> str \| None` | Why media cannot be written for the provider, or `None`. |
+| `llm_media._media_part(media, provider, file_id=None)` | The content part (`file` with `file_id`, `input_audio`, or `file` with `file_data`). `ValueError` when `_unsendable`. |
+| `llm_media._plan_uploads(media, provider, over_mb, *, has_upload_path)` | The media of one request to upload, each once. |
+| `llm_media._has_upload_path(provider, api_key, api_base) -> bool`, `_BASE_URL_VARIABLES`, `_OWN_HOSTS` | Whether files can be uploaded for the judge: only to the provider's own API, never to a server named by `api_base` or by the provider's base-URL environment variable. |
+| `llm_media._upload(media, provider, *, model, api_key=None) -> str` | Upload once per process and account, returning the file id; `_uploaded`, `_uploading`, `_credentials_key`, `_forget`. |
+| `llm_media._upload_through_litellm`, `_wait_until_gemini_has_processed`, `_upload_to_anthropic` | The two upload routes and Gemini's processing wait; constants `_EXPIRY_SECONDS`, `_GEMINI_EXPIRY_SECONDS`, `_EXPIRY_MARGIN`, `_UPLOAD_TIMEOUT`, `_GEMINI_PROCESSING_TIMEOUT`, `_GEMINI_POLL_SECONDS`, `_ANTHROPIC_BASE_URL`, `_ANTHROPIC_VERSION`; `_anthropic_transport` for tests. |
+| `CriterionGrader._llm_accepts(judge, kind)`, `_litellm_media_support`, `_KIND_FLAGS` | The grader's per-kind answer (`_llm_accepts_images(judge)` is the image case), its cache by `(model, kind)` (class-level default `None`), and kind -> `LLMConfig` field name. `_llm_image_refusal(judge, *, declared, kind="image")` and `_check_llm_accepts_images(judge, kinds, *contents)` take the kind and the contents. |
+
+How these are used: [Grading Flow](grading-flow.md), *LLM Judges and Audio, Video, PDFs*.

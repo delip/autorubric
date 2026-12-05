@@ -304,8 +304,9 @@ class DecisionModelConfig:
     - no prefix, or ``typesafe/``: TypeSafe's System One API through the TypeSafe SDK
       (``pip install 'autorubric[typesafe]'``), or an endpoint serving the same API at
       ``api_base``. Key: ``TYPESAFE_API_KEY``.
-    - ``openai/``: OpenAI's Decisions API, e.g. ``"openai/gpt-6-luna"``. Key:
-      ``OPENAI_API_KEY``; ``OPENAI_BASE_URL`` replaces the default base URL.
+    - ``openai/``: the OpenAI Decisions API (backed by GPT-6-Luna), named
+      ``"openai/gpt-6-luna"``. Key: ``OPENAI_API_KEY``; ``OPENAI_BASE_URL`` replaces the
+      default base URL.
     - ``gemini/``: Gemini's Decisions API, e.g. ``"gemini/gemini-decision-1"``. Key:
       ``GEMINI_API_KEY``, then ``GOOGLE_API_KEY``.
     - ``openrouter/``: OpenRouter's Decisions API, e.g.
@@ -2053,7 +2054,7 @@ def _choice_labels(criterion: Criterion) -> list[str]:
 
 def _max_score_levels(config: DecisionModelConfig) -> int:
     """Most levels one Score question may offer the model ``config`` names: 255 for Gemini's
-    Decisions API, else 10 (System One, and OpenAI's Decisions API)."""
+    Decisions API, else 10 (System One, and the OpenAI Decisions API)."""
     return _GEMINI_MAX_SCORE_LEVELS if _provider(config) == "gemini" else _MAX_SCORE_LEVELS
 
 

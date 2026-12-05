@@ -26,7 +26,7 @@
     "provider": "openai",
     "images": true,
     "image_formats": ["png", "jpeg"],
-    "notes": "OpenAI's Decisions API. OpenAI resizes large images itself and documents no side or size limits for this endpoint, so none are enforced here."
+    "notes": "OpenAI Decisions API (backed by GPT-6-Luna). OpenAI resizes large images itself and documents no side or size limits for this endpoint, so none are enforced here."
   },
   "gemini/gemini-decision-1": {
     "provider": "gemini",

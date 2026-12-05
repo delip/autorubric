@@ -7,6 +7,7 @@ and provider-specific features like extended thinking and prompt caching.
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import hashlib
 import json
@@ -15,6 +16,7 @@ import math
 import numbers
 import re
 import sys
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, fields
 from enum import Enum
 from pathlib import Path, PurePath
@@ -37,12 +39,14 @@ from tenacity import (
     wait_exponential,
 )
 
+from autorubric import llm_media
 from autorubric.content import (
     Content,
     Image,
     _content_digest,
     _content_preview,
     _content_removeprefix,
+    _images,
     _normalize_content,
 )
 from autorubric.rate_limit import RateLimitPool
@@ -696,42 +700,55 @@ def _calculate_completion_cost(response: Any) -> float | None:
 _debug_console = Console()
 
 
-def _content_parts(content: Content) -> list[dict[str, Any]]:
+# Writes one audio clip, video or PDF as the content part its provider reads
+# (``LLMClient._media_parts``).
+MediaPart = Callable[[Image], dict[str, Any]]
+
+
+def _content_parts(content: Content, media_part: MediaPart | None = None) -> list[dict[str, Any]]:
     """``content`` as a list of OpenAI-style message content parts, in its order.
 
     A ``{"type": "text", "text": ...}`` part for each run of text (text alone is one part)
     and an ``{"type": "image_url", "image_url": {"url": ...}}`` part for each image, whose
-    URL is the image's ``data:`` URL (``Image._data_url``).
+    URL is the image's ``data:`` URL (``Image._data_url``). An audio clip, a video or a PDF
+    is the part ``media_part`` writes for it, whose shape depends on the provider and on
+    whether the media was uploaded (``llm_media._media_part``).
+
+    Raises:
+        ValueError: If the content holds audio, video or a PDF and no ``media_part`` is
+            given: only a request to a known model can carry them.
     """
     normalized = _normalize_content(content)
     if isinstance(normalized, str):
         return [{"type": "text", "text": normalized}]
+    parts: list[dict[str, Any]] = []
     for part in normalized:
-        if isinstance(part, Image) and part.kind != "image":
+        if not isinstance(part, Image):
+            parts.append({"type": "text", "text": part})
+        elif part.kind == "image":
+            parts.append({"type": "image_url", "image_url": {"url": part._data_url}})
+        elif media_part is None:
             raise ValueError(
-                f"{part!r} cannot be sent to an LLM: LLM requests carry text and images "
-                "only, not audio, video or PDFs"
+                f"{part!r} cannot be written into a message without the model it is for: "
+                "how audio, video and PDFs are sent depends on the provider"
             )
-    return [
-        {"type": "image_url", "image_url": {"url": part._data_url}}
-        if isinstance(part, Image)
-        else {"type": "text", "text": part}
-        for part in normalized
-    ]
+        else:
+            parts.append(media_part(part))
+    return parts
 
 
-def _user_message(user_prompt: Content) -> dict[str, Any]:
+def _user_message(user_prompt: Content, media_part: MediaPart | None = None) -> dict[str, Any]:
     """The chat message that carries ``user_prompt`` to the model.
 
-    Text is sent as the message's content, a plain string. A document (content holding an
-    image) is sent as a list of OpenAI-style content parts in the document's order
-    (``_content_parts``). LiteLLM translates these parts for providers with another image
+    Text is sent as the message's content, a plain string. A document (content holding
+    media) is sent as a list of OpenAI-style content parts in the document's order
+    (``_content_parts``). LiteLLM translates these parts for providers with another
     format.
     """
     user = _normalize_content(user_prompt)
     if isinstance(user, str):
         return {"role": "user", "content": user}
-    return {"role": "user", "content": _content_parts(user)}
+    return {"role": "user", "content": _content_parts(user, media_part)}
 
 
 def _print_debug_prompt(system_prompt: str, user_prompt: Content, model: str) -> None:
@@ -887,6 +904,24 @@ class LLMConfig:
             map (e.g. a LLaVA or Qwen-VL model served through Ollama, vLLM or
             OpenRouter). Text-only grading never reads it, so it changes no request. Only
             ``None``, ``True`` and ``False`` are accepted.
+        audio: Whether the model accepts audio clips in its prompts, declared and read as
+            ``images`` is. ``None`` (default) looks the model up in LiteLLM's model map,
+            where either ``supports_audio_input`` or ``"audio"`` among the entry's
+            ``supported_modalities`` confirms it and a ``supports_audio_input`` of
+            ``False`` refuses it.
+        video: Whether the model accepts videos, as ``audio`` (``supports_video_input``,
+            ``"video"``).
+        pdf: Whether the model accepts PDFs, as ``images`` (``supports_pdf_input``).
+        upload_media_over_mb: The size, in megabytes, above which an audio clip, a video
+            or a PDF is uploaded to the provider and referred to by its file id instead of
+            being sent inside the request (default 10). The same size bounds the media
+            sent inside one request: when they exceed it together, the largest are
+            uploaded until the rest fit. Uploading needs a provider with a files API that
+            can refer to that kind: OpenAI and Anthropic (PDFs) and Gemini's own API
+            (PDFs, audio and video); elsewhere everything is sent inside the request.
+            Uploaded files are not deleted: they are given a 24-hour expiry on OpenAI and
+            Anthropic, and Gemini removes them after 48 hours. ``None`` never uploads.
+            Images are always sent inside the request.
 
     Examples:
         # Basic usage without thinking (provider-default temperature)
@@ -936,9 +971,16 @@ class LLMConfig:
     # Whether the model accepts images: None = ask LiteLLM's model map (last, so that no
     # positional argument moves)
     images: bool | None = None
+    # Likewise for audio clips, videos and PDFs
+    audio: bool | None = None
+    video: bool | None = None
+    pdf: bool | None = None
+    # Media larger than this many megabytes are uploaded to the provider; None = never
+    upload_media_over_mb: float | None = 10
 
     def __post_init__(self) -> None:
-        """Validate ``max_tokens``, ``top_p``, ``thinking`` and ``images``.
+        """Validate ``max_tokens``, ``top_p``, ``thinking``, the media declarations
+        (``images``, ``audio``, ``video``, ``pdf``) and ``upload_media_over_mb``.
 
         The first three are sent with every request whenever they are not None, so a value
         no provider can mean is refused here rather than sent or silently dropped.
@@ -958,12 +1000,25 @@ class LLMConfig:
             ValueError: If ``max_tokens`` is neither None nor an integer >= 1, ``top_p``
                 is neither None nor a real number in [0, 1] (NaN is not), or ``thinking``
                 is not a ``ThinkingParam`` form: an unknown level, a ``bool``, a budget
-                below -1, or a value of any other type; or ``images`` is neither None nor
-                a ``bool`` (``1``, ``0`` and numpy booleans are not).
+                below -1, or a value of any other type; or ``images``, ``audio``, ``video``
+                or ``pdf`` is neither None nor a ``bool`` (``1``, ``0`` and numpy booleans
+                are not); or ``upload_media_over_mb`` is neither None nor a finite number
+                >= 0.
         """
         name = type(self).__name__
-        if self.images is not None and not isinstance(self.images, bool):
-            raise ValueError(f"{name}.images must be None, True or False; got {self.images!r}")
+        for flag in ("images", "audio", "video", "pdf"):
+            declared = getattr(self, flag)
+            if declared is not None and not isinstance(declared, bool):
+                raise ValueError(f"{name}.{flag} must be None, True or False; got {declared!r}")
+        over = self.upload_media_over_mb
+        if over is not None:
+            is_real = isinstance(over, numbers.Real) and not isinstance(over, bool)
+            if not (is_real and math.isfinite(over) and over >= 0):
+                raise ValueError(
+                    f"{name}.upload_media_over_mb must be None or a number >= 0; got {over!r}"
+                )
+            if type(over) not in (int, float):
+                self.upload_media_over_mb = float(over)
         if self.max_tokens is not None:
             max_tokens = _as_int(self.max_tokens)
             if max_tokens is None or max_tokens < 1:
@@ -1075,6 +1130,12 @@ class LLMConfig:
 
         # Remove None values and empty dicts for cleaner YAML
         data = {k: v for k, v in data.items() if v is not None and v != {}}
+        # The upload size is written only when it is not the default, so that files written
+        # for configs that never set it stay as they were; None (never upload) is a setting.
+        if self.upload_media_over_mb == 10:
+            data.pop("upload_media_over_mb", None)
+        elif self.upload_media_over_mb is None:
+            data["upload_media_over_mb"] = None
 
         with open(path, "w", encoding="utf-8") as f:
             yaml.dump(data, f, Dumper=_LLMConfigDumper, default_flow_style=False, sort_keys=False)
@@ -1116,26 +1177,54 @@ def _same_provider(listed: object, provider: str | None) -> bool:
     return listed.startswith(provider) or provider.startswith(listed)
 
 
-def _litellm_supports_vision(model: str) -> bool:
-    """Whether LiteLLM's model map lists ``model`` as accepting images.
+# What in a model-map entry says the model accepts a kind of media: the entry's flag, and
+# for audio and video also the kind among its ``supported_modalities``. Images keep the flag
+# alone, as before other media existed.
+_MAP_FLAGS: dict[str, tuple[str, str | None]] = {
+    "image": ("supports_vision", None),
+    "pdf": ("supports_pdf_input", None),
+    "audio": ("supports_audio_input", "audio"),
+    "video": ("supports_video_input", "video"),
+}
+
+
+def _entry_accepts(entry: dict[str, Any], kind: str) -> bool | None:
+    """What model-map entry ``entry`` says about accepting ``kind``, ``None`` when it does
+    not say: its flag when that is a ``bool`` (so an explicit ``False`` refuses), else
+    ``True`` when the kind is among its ``supported_modalities`` (audio and video only)."""
+    flag, modality = _MAP_FLAGS[kind]
+    listed = entry.get(flag)
+    if isinstance(listed, bool):
+        return listed
+    modalities = entry.get("supported_modalities")
+    if modality is not None and isinstance(modalities, list) and modality in modalities:
+        return True
+    return None
+
+
+def _litellm_accepts(model: str, kind: str) -> bool:
+    """Whether LiteLLM's model map lists ``model`` as accepting ``kind`` of media
+    (``"image"``, ``"audio"``, ``"video"`` or ``"pdf"``).
 
     It reads the model map LiteLLM loaded at import (``litellm.model_cost``) and nothing
     else: it sends no request and reads no file, so it never blocks, and it prints and logs
-    nothing. (LiteLLM's own ``supports_vision`` is not used: for some providers, Ollama's
-    among them, it asks the provider's server at run time.) The map is the one LiteLLM
-    fetches from its repository at import unless ``LITELLM_LOCAL_MODEL_COST_MAP=True`` is
-    set, so the answer follows the fetched map rather than the installed package's copy.
+    nothing. (LiteLLM's own ``supports_vision`` and its siblings are not used: for some
+    providers, Ollama's among them, they ask the provider's server at run time, and there
+    is none for video.) The map is the one LiteLLM fetches from its repository at import
+    unless ``LITELLM_LOCAL_MODEL_COST_MAP=True`` is set, so the answer follows the fetched
+    map rather than the installed package's copy.
 
     The keys tried are ``_map_keys``'s, exactly and then ignoring case, as LiteLLM matches
     them; a ``responses/`` route is looked up by its model. The first entry found for the
-    model's provider (``_same_provider``) that says whether the model accepts images
-    decides: only ``supports_vision`` ``True`` confirms it. An entry for the provider that
-    does not say leaves the next key to decide, whatever provider that key's entry names
-    (``azure/gpt-4-turbo`` is silent, so ``gpt-4-turbo``, OpenAI's, decides), as in
-    LiteLLM's own lookup. A model the map does not hold (an Ollama model, a
-    model served through vLLM, a deployment name) is not confirmed, which is what
-    ``LLMConfig(images=True)`` is for. Any error reading the map is not a confirmation
-    either.
+    model's provider (``_same_provider``) that says whether the model accepts the kind
+    decides (``_entry_accepts``: the kind's flag, and for audio and video the kind among
+    ``supported_modalities``). An entry for the provider that does not say leaves the next
+    key to decide, whatever provider that key's entry names (``azure/gpt-4-turbo`` is
+    silent on images, so ``gpt-4-turbo``, OpenAI's, decides), as in LiteLLM's own lookup.
+    A model the map does not hold (an Ollama model, a model served through vLLM, a
+    deployment name) is not confirmed, which is what the ``LLMConfig`` declarations
+    (``images=True``, ``audio=True``, ...) are for. Any error reading the map is not a
+    confirmation either.
     """
     try:
         provider, keys = _map_keys(model)
@@ -1152,13 +1241,19 @@ def _litellm_supports_vision(model: str) -> bool:
                 continue
             if not silent and not _same_provider(entry.get("litellm_provider"), provider):
                 continue
-            listed = entry.get("supports_vision")
-            if isinstance(listed, bool):
+            listed = _entry_accepts(entry, kind)
+            if listed is not None:
                 return listed
             silent = True
         return False
     except Exception:
         return False
+
+
+def _litellm_supports_vision(model: str) -> bool:
+    """Whether LiteLLM's model map lists ``model`` as accepting images
+    (``_litellm_accepts`` for ``"image"``: only ``supports_vision`` ``True`` confirms it)."""
+    return _litellm_accepts(model, "image")
 
 
 def _is_anthropic_model(model: str) -> bool:
@@ -1210,7 +1305,9 @@ def _prompt_cache_min_tokens(model: str) -> int:
     return _DEFAULT_PROMPT_CACHE_MIN_TOKENS
 
 
-def _prefix_reaches_cache_minimum(model: str, system_prompt: str, shared_prefix: Content) -> bool:
+def _prefix_reaches_cache_minimum(
+    model: str, system_prompt: str, shared_prefix: Content, media_part: MediaPart | None = None
+) -> bool:
     """Whether this prefix is long enough for ``model``'s prompt cache.
 
     The count is LiteLLM's estimate, so a model it cannot count for is treated as too short.
@@ -1219,20 +1316,29 @@ def _prefix_reaches_cache_minimum(model: str, system_prompt: str, shared_prefix:
     too; LiteLLM sizes each from its ``data:`` URL, with no request.
     """
     prefix = _normalize_content(shared_prefix)
+    if media_part is None:
+        # Counted as sent inside the request, whether or not it will be uploaded.
+        provider = llm_media._provider(model)
+        media_part = lambda item: llm_media._media_part(item, provider)  # noqa: E731
     try:
         if isinstance(prefix, str):
             tokens = litellm.token_counter(model=model, text=system_prompt + prefix)
         else:
             tokens = litellm.token_counter(
                 model=model,
-                messages=[{"role": "system", "content": system_prompt}, _user_message(prefix)],
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    _user_message(prefix, media_part),
+                ],
             )
     except Exception:  # LiteLLM's tokenizer lookups raise assorted errors
         return False
     return tokens >= _prompt_cache_min_tokens(model)
 
 
-def _marked(content: Content, key: str, marker: dict[str, Any]) -> list[dict[str, Any]]:
+def _marked(
+    content: Content, key: str, marker: dict[str, Any], media_part: MediaPart | None = None
+) -> list[dict[str, Any]]:
     """``content`` as message content parts (``_content_parts``), its last text part
     carrying ``marker`` under ``key``.
 
@@ -1244,7 +1350,7 @@ def _marked(content: Content, key: str, marker: dict[str, Any]) -> list[dict[str
     and the whole prefix, images included, is cached. A document with no text part is sent
     unmarked.
     """
-    parts = _content_parts(content)
+    parts = _content_parts(content, media_part)
     for part in reversed(parts):
         if part["type"] == "text":
             part[key] = marker
@@ -1252,19 +1358,31 @@ def _marked(content: Content, key: str, marker: dict[str, Any]) -> list[dict[str
     return parts
 
 
-def _cache_marked(content: Content) -> list[dict[str, Any]]:
+def _cache_marked(content: Content, media_part: MediaPart | None = None) -> list[dict[str, Any]]:
     """``content`` as message content carrying Anthropic's ``cache_control`` marker."""
-    return _marked(content, "cache_control", {"type": "ephemeral"})
+    return _marked(content, "cache_control", {"type": "ephemeral"}, media_part)
 
 
-def _context_cache_marked(content: Content) -> list[dict[str, Any]]:
+def _context_cache_marked(
+    content: Content, media_part: MediaPart | None = None
+) -> list[dict[str, Any]]:
     """``content`` as message content that LiteLLM puts in a Gemini context cache."""
-    return _marked(content, "cache_control", {"type": "ephemeral", "ttl": _GEMINI_CACHE_TTL})
+    return _marked(
+        content, "cache_control", {"type": "ephemeral", "ttl": _GEMINI_CACHE_TTL}, media_part
+    )
 
 
-def _breakpoint_marked(content: Content) -> list[dict[str, Any]]:
+def _breakpoint_marked(
+    content: Content, media_part: MediaPart | None = None
+) -> list[dict[str, Any]]:
     """``content`` as message content carrying OpenAI's explicit cache breakpoint."""
-    return _marked(content, "prompt_cache_breakpoint", {"mode": "explicit"})
+    return _marked(content, "prompt_cache_breakpoint", {"mode": "explicit"}, media_part)
+
+
+def _file_name_in(file_id: str, message: str) -> bool:
+    """Whether an error ``message`` names uploaded file ``file_id``. Gemini's ids are URLs
+    (``.../v1beta/files/abc``) and its errors name the file by the last segment."""
+    return file_id in message or file_id.rsplit("/", 1)[-1] in message
 
 
 def _open_response_cache(cache_dir: str | Path) -> diskcache.Cache:
@@ -1396,6 +1514,49 @@ class LLMClient:
             reraise=True,
         )
 
+    async def _media_parts(self, model: str, user: Content) -> tuple[MediaPart | None, set[str]]:
+        """How to write the audio clips, videos and PDFs of ``user`` for ``model``, and the
+        ids of those uploaded for it.
+
+        ``(None, set())`` for text and for content holding images only. Otherwise the media
+        too large to send inside the request (``llm_media._plan_uploads``, by
+        ``LLMConfig.upload_media_over_mb``) are uploaded to the provider's files API, each
+        once (``llm_media._upload``), and the function returned writes each one as its
+        content part: by file id when uploaded, inside the request otherwise
+        (``llm_media._media_part``). Files are uploaded only to the provider's own API
+        (``llm_media._has_upload_path``): a server of the caller's own is sent everything
+        inside the request. An upload is retried as a request is.
+
+        Raises:
+            ValueError: If media cannot be written for the provider (``llm_media._unsendable``).
+            litellm exceptions: If an upload fails, as a failed request raises them.
+        """
+        media = list(_images(user))
+        others = [item for item in media if item.kind != "image"]
+        if not others:
+            return None, set()
+        config = self.config
+        provider = llm_media._provider(model, config.api_base)
+        has_upload_path = llm_media._has_upload_path(provider, config.api_key, config.api_base)
+        to_upload = llm_media._plan_uploads(
+            media, provider, config.upload_media_over_mb, has_upload_path=has_upload_path
+        )
+        file_ids: dict[str, str] = {}
+        if to_upload:
+            assert provider is not None
+            # Retried as a request is: a rate limit or a dropped connection on an upload
+            # would otherwise fail every call that waits on it.
+            upload = self._get_retry_decorator()(llm_media._upload)
+            ids = await asyncio.gather(
+                *(upload(item, provider, model=model, api_key=config.api_key) for item in to_upload)
+            )
+            file_ids = {item.digest: file_id for item, file_id in zip(to_upload, ids, strict=True)}
+
+        def media_part(item: Image) -> dict[str, Any]:
+            return llm_media._media_part(item, provider, file_ids.get(item.digest))
+
+        return media_part, set(file_ids.values())
+
     async def generate(
         self,
         system_prompt: str,
@@ -1506,6 +1667,11 @@ class LLMClient:
         # Build request parameters
         model = kwargs.get("model", self.config.model)
 
+        # How each audio clip, video and PDF of the prompt is written for this provider,
+        # those too large for the request uploaded first. None for text and images, whose
+        # requests are built as they always were.
+        media_part, uploaded_ids = await self._media_parts(model, user)
+
         gemini = _GEMINI_CONTEXT_CACHE_MODELS.match(model) is not None
         # What follows the shared prefix, or None when there is none or it does not start
         # the prompt.
@@ -1520,7 +1686,10 @@ class LLMClient:
             and self.config.api_base is None
             and _caches_prompts(model)
             # A context cache is created per prefix, so one that is too short is not asked for.
-            and (not gemini or _prefix_reaches_cache_minimum(model, system_prompt, shared_prefix))
+            and (
+                not gemini
+                or _prefix_reaches_cache_minimum(model, system_prompt, shared_prefix, media_part)
+            )
         )
         # Anthropic and Gemini cache at cache_control markers on message content. The other
         # providers cache automatically, at message endings, which is why the shared prefix is
@@ -1539,23 +1708,26 @@ class LLMClient:
             "role": "system",
             "content": mark(system_prompt) if mark else system_prompt,
         }
-        if split:
+
+        def build_messages(media_part: MediaPart | None) -> list[dict[str, Any]]:
+            if not split:
+                return [system_message, _user_message(user, media_part)]
             assert shared_prefix is not None and after_prefix is not None
             tail = _content_removeprefix(after_prefix, "\n\n")
             if tail is None:
                 tail = after_prefix
-            messages = [
+            return [
                 system_message,
                 {
                     "role": "user",
-                    "content": mark(shared_prefix)
+                    "content": mark(shared_prefix, media_part)
                     if mark
-                    else _user_message(shared_prefix)["content"],
+                    else _user_message(shared_prefix, media_part)["content"],
                 },
-                _user_message(tail),
+                _user_message(tail, media_part),
             ]
-        else:
-            messages = [system_message, _user_message(user)]
+
+        messages = build_messages(media_part)
 
         params: dict[str, Any] = {
             "model": model,
@@ -1634,8 +1806,11 @@ class LLMClient:
             nonlocal thinking_content, refusal, raw_response, context_cached
             try:
                 response = await litellm.acompletion(**params)
-            except openai.APIError:
-                if not context_cached:
+            except openai.APIError as error:
+                # A file the provider no longer has is dealt with below, by uploading it
+                # again; sending the prompt without a cache would not bring it back.
+                gone = any(_file_name_in(file_id, str(error)) for file_id in uploaded_ids)
+                if not context_cached or gone:
                     raise
                 # LiteLLM creates the context cache inside the call, so a refused creation
                 # (a prefix under the minimum, no cache quota) fails it. The cache is only a
@@ -1645,7 +1820,7 @@ class LLMClient:
                 context_cached = False
                 params["messages"] = [
                     {"role": "system", "content": system_prompt},
-                    _user_message(user),
+                    _user_message(user, media_part),
                 ]
                 response = await litellm.acompletion(**params)
             raw_response = response
@@ -1670,11 +1845,25 @@ class LLMClient:
         semaphore = await RateLimitPool.get_instance().get_semaphore(
             model, self.config.max_parallel_requests
         )
-        if semaphore is not None:
+
+        async def _send() -> str:
+            if semaphore is None:
+                return await _call()
             async with semaphore:
-                response_content = await _call()
-        else:
-            response_content = await _call()
+                return await _call()
+
+        try:
+            response_content = await _send()
+        except openai.APIStatusError as error:
+            # The provider no longer has a file this request refers to (it expired, or was
+            # deleted by hand): upload again and send the request once more.
+            if not any(_file_name_in(file_id, str(error)) for file_id in uploaded_ids):
+                raise
+            logger.warning("An uploaded file is gone from %s; uploading it again", model)
+            llm_media._forget(uploaded_ids)
+            media_part, uploaded_ids = await self._media_parts(model, user)
+            params["messages"] = build_messages(media_part)
+            response_content = await _send()
 
         # Extract usage and cost from the raw response
         usage = _extract_usage_from_response(raw_response)
