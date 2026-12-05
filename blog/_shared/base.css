@@ -27,6 +27,10 @@
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
     --measure: 700px;
+    /* Tinted panel (.callout, blockquote). */
+    --panel-ground: var(--bg-primary);
+    --panel-tint: color-mix(in srgb, var(--accent) 7%, var(--panel-ground));
+    --panel-border: color-mix(in srgb, var(--accent) 32%, var(--border));
 }
 
 body {
@@ -364,9 +368,9 @@ a.tag:hover {
 
 .prose blockquote {
     padding: 16px 20px;
-    background: var(--bg-secondary);
-    border-left: 3px solid var(--accent);
-    border-radius: 0 8px 8px 0;
+    background: var(--panel-tint);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
     color: var(--text-secondary);
 }
 
@@ -493,22 +497,45 @@ td.num, th.num {
 }
 
 /* Callouts */
+/* The tinted panel: the site's one way to set a block apart from the prose (a summary,
+   a note, a warning, a quotation). A faint wash of the accent and a 1px accent-tinted
+   border on all four sides; never a thicker or differently colored edge on one side.
+   Its optional label, .callout-title, sits in the top border. The label's background
+   is split at the border line (page ground above, the panel's tint below), so the
+   border appears to break around the words. A panel on a ground other than
+   --bg-primary sets --panel-ground to that ground. See WEBSITE-DESIGN-STYLE-NOTES.md. */
 .callout {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
+    position: relative;
+    background: var(--panel-tint);
+    border: 1px solid var(--panel-border);
     border-radius: 12px;
     padding: 24px;
 }
 
 .callout > * + * { margin-top: 10px; }
 
-.callout-title {
-    font-size: 0.7rem;
+.callout:has(> .callout-title) { padding-top: 30px; }
+.prose > .callout:has(> .callout-title),
+.prose > * + .callout:has(> .callout-title) { margin-top: 40px; }
+
+.callout > .callout-title,
+.prose .callout > .callout-title {
+    position: absolute;
+    top: 0;
+    left: 14px;
+    transform: translateY(-50%);
+    margin: 0;
+    padding: 0 10px;
+    font-size: 0.95rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    line-height: 1;
+    letter-spacing: 0;
+    text-transform: none;
     color: var(--accent);
+    background: linear-gradient(var(--panel-ground) 50%, var(--panel-tint) 50%);
 }
+
+.callout > .callout-title + * { margin-top: 0; }
 
 /* Math (KaTeX). Display equations scroll instead of overflowing the page. */
 .katex-display {

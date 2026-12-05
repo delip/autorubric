@@ -78,15 +78,53 @@
   padding: 0.75rem 1rem;
 }
 
-/* Admonitions - refined look */
-.md-typeset .admonition {
+/* Admonitions: the site's tinted panel (WEBSITE-DESIGN-STYLE-NOTES.md, "Tinted
+   panel"). A faint wash of the accent, a 1px accent-tinted border on all four sides,
+   and the title set into the top border. Every type (note, tip, info, warning) takes
+   the one accent; the title's word and icon say which it is. No side stripe. */
+.md-content .md-typeset .admonition {
+  --panel-ground: var(--md-default-bg-color);
+  --panel-tint: color-mix(in srgb, var(--md-accent-fg-color) 8%, var(--panel-ground));
+  position: relative;
+  overflow: visible;
+  margin-top: 2em;
+  padding: 1rem 0.8rem 0.2rem;
+  background: var(--panel-tint);
+  border: 1px solid
+    color-mix(in srgb, var(--md-accent-fg-color) 40%, var(--md-default-fg-color--lightest));
   border-radius: 8px;
-  border-left-width: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  box-shadow: none;
 }
 
-.md-typeset .admonition-title {
+.md-content .md-typeset .admonition > .admonition-title {
+  position: absolute;
+  top: 0;
+  left: 0.5rem;
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 0 0.4rem 0 1.5rem;
+  border: 0;
   font-weight: 600;
+  line-height: 1;
+  color: var(--md-default-fg-color);
+  background: linear-gradient(var(--panel-ground) 50%, var(--panel-tint) 50%);
+}
+
+[data-md-color-scheme="slate"] .md-content .md-typeset .admonition > .admonition-title {
+  color: var(--md-accent-fg-color);
+}
+
+.md-content .md-typeset .admonition > .admonition-title::before {
+  top: 50%;
+  left: 0.35rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  transform: translateY(-50%);
+  background-color: var(--md-accent-fg-color);
+}
+
+.md-content .md-typeset .admonition > .admonition-title + * {
+  margin-top: 0;
 }
 
 /* Navigation - cleaner feel */
@@ -133,7 +171,7 @@
   background: var(--md-code-bg-color);
   padding: 1rem;
   border-radius: 8px;
-  border-left: 3px solid var(--md-accent-fg-color);
+  border: 1px solid var(--md-default-fg-color--lightest);
   overflow-x: auto;
 }
 

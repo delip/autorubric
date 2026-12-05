@@ -37,8 +37,13 @@ voice. This guide says what the blog adds, and where a post may depart. A post's
 
 `.post-head` (eyebrow, `h1`, `.dek`, `.post-meta`) · `.prose` (headings, lists, links,
 blockquote, inline code, tables, `hr`) · `.code-block` (+ `.code-label`, `.copy-code`,
-`.hl`) · `figure` / `figcaption` · `.table-wrap` · `.callout` (+ `.callout-title`) ·
+`.hl`) · `figure` / `figcaption` · `.table-wrap` · `.callout` (+ `.callout-title`), the site's tinted panel ·
 `.math-display` · `.footnotes` · `.tags` / `.tag` · `.sr-only`.
+
+An aside of any kind (a summary box, a note, a warning) is a `.callout`: the tinted
+panel of the style notes §7.9, with `.callout-title` as the label set into its top
+border. A blockquote is the same panel without a label. Never give a block a thicker or
+colored edge on one side.
 
 Start from these. A post may restyle or replace any of them in its inline `<style>`;
 it should not copy them.

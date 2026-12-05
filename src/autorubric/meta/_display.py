@@ -340,11 +340,11 @@ def render_to_html(
             border: 1px solid var(--magenta);
         }
         .issues-header {
-            background: var(--bg-secondary);
-            border-left: 4px solid var(--red);
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.4);
             padding: 1rem 1.5rem;
             margin-bottom: 1rem;
-            border-radius: 0 6px 6px 0;
+            border-radius: 6px;
         }
         .issues-header h3 { color: var(--red); }
         .issues-header p { color: var(--text-secondary); font-size: 0.875rem; }
@@ -354,8 +354,10 @@ def render_to_html(
             margin-bottom: 1rem;
             overflow: hidden;
         }
-        .issue-card.anti-pattern { border-left: 4px solid var(--red); }
-        .issue-card.normal { border-left: 4px solid var(--yellow); }
+        .issue-card.anti-pattern { border-color: rgba(239, 68, 68, 0.45); }
+        .issue-card.normal { border-color: rgba(234, 179, 8, 0.45); }
+        .issue-card.anti-pattern .issue-card-header { background: rgba(239, 68, 68, 0.08); }
+        .issue-card.normal .issue-card-header { background: rgba(234, 179, 8, 0.08); }
         .issue-card-header {
             padding: 0.75rem 1rem;
             background: var(--bg-secondary);

@@ -237,5 +237,5 @@ Only if you compare scores across the upgrade. The new prompt order changes some
 
 - [Grading Submissions with Images]({{ site.url }}/docs/cookbook/image-inputs/), the full recipe behind this post
 - [Fundus Image Quality (EyeQ)]({{ site.url }}/docs/cookbook/fundus-image-quality/), a worked use case that grades retinal photographs
-- [Upgrade Notes]({{ site.url }}/docs/upgrading/), with every measurement for {{ release }}
+- [Upgrade Notes](https://github.com/delip/autorubric/blob/main/upgrade-notes/1.7.0.md), with every measurement for {{ release }}
 - [Decision-Model Judges]({{ site.url }}/docs/cookbook/decision-models/)
