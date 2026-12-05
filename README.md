@@ -99,7 +99,7 @@ Full documentation, API reference, and a cookbook with several dozen recipes are
 | Project site  | [autorubric.org](https://autorubric.org)                              |
 | API reference | [autorubric.org/docs/api](https://autorubric.org/docs/api/)           |
 | Cookbook      | [autorubric.org/docs/cookbook](https://autorubric.org/docs/cookbook/) |
-| Upgrade notes | [upgrade-notes/](upgrade-notes/), one file per release                |
+| Upgrade notes | [upgrade-notes/](https://github.com/delip/autorubric/tree/main/upgrade-notes), one file per release |
 
 ## Using AutoRubric in Claude Code, Codex, Gemini CLI, and other coding agents
 
