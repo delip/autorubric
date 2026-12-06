@@ -1,6 +1,6 @@
 # Decision-Model Judges
 
-A decision model is a judge that answers typed questions with probabilities instead of generating text. AutoRubric supports TypeSafe's Jev and any other served model that speaks the same System One protocol. You can use one as a standalone judge, as a member of a mixed ensemble, or as the cheap first stage of a confidence cascade that sends only its uncertain criteria to an LLM.
+A decision model is a judge that answers typed questions with probabilities instead of generating text. AutoRubric supports TypeSafe's Jev, OpenAI's and Gemini's decision models, the models on OpenRouter's Decisions API such as Microsoft Decision 1.1, and open models that speak the System One protocol, run in your own process or behind an HTTP server. You can use one as a standalone judge, as a member of a mixed ensemble, or as the cheap first stage of a confidence cascade that sends only its uncertain criteria to an LLM.
 
 Decision models are one of AutoRubric's two kinds of judges; the other is the [LLM judge](llm-judges.md). [Choosing a judge kind](llm-judges.md#choosing-a-judge-kind) compares them.
 
@@ -20,13 +20,18 @@ Every grader still returns an `EnsembleEvaluationReport`, and scoring, `CannotAs
 
 ## Installation
 
-The TypeSafe SDK is an optional extra:
+Which install you need depends on the provider:
 
-```bash
-pip install 'autorubric[typesafe]'
-```
+| Judge | Install |
+|---|---|
+| TypeSafe (Jev), or a self-hosted endpoint reached through the TypeSafe SDK | `pip install 'autorubric[typesafe]'` |
+| OpenAI, Gemini and OpenRouter decision models | `pip install autorubric` |
+| An open model behind a System One server (`systemone/`) | `pip install autorubric` |
+| An open model in this process (`backend=`) | `pip install autorubric`, plus whatever the model needs |
 
-Constructing a `DecisionModelConfig` does not need the SDK; building a grader with one does, and raises an `ImportError` naming the extra when it is missing.
+`pip install 'autorubric[all]'` installs every optional extra AutoRubric has, now and in later releases.
+
+Constructing a `DecisionModelConfig` never needs the TypeSafe SDK. Building a grader with a TypeSafe judge does, and raises an `ImportError` naming the extra when it is missing.
 
 ## Configuration
 
@@ -44,25 +49,47 @@ Every field after `model` is keyword-only. Field names match `LLMConfig` whereve
 
 | Field | Default | Meaning |
 |---|---|---|
-| `model` | required | Model name sent with each request, e.g. `"jev-latest"` |
-| `api_key` | `None` | Bearer token; `None` reads `TYPESAFE_API_KEY`. A missing or malformed key raises `ValueError` when the grader is built. The key is never recorded. |
-| `api_base` | `None` | Base URL of a System One-compatible endpoint (requests go to `{api_base}/v1/systemone`). `None` reads `TYPESAFE_BASE_URL`, then falls back to `https://api.typesafe.ai`. |
+| `model` | required | The model, optionally with its provider first: `"jev-latest"`, `"openai/gpt-6-luna"`, `"gemini/gemini-decision-1"`. See [Providers](#providers) |
+| `api_key` | `None` | The API key; `None` reads the provider's environment variable (`TYPESAFE_API_KEY` for a model without a prefix). A missing or malformed key raises `ValueError` when the grader is built. The key is never recorded. |
+| `api_base` | `None` | Base URL of the endpoint. `None` uses the provider's own. For a TypeSafe judge it reads `TYPESAFE_BASE_URL`, then falls back to `https://api.typesafe.ai`, and requests go to `{api_base}/v1/systemone`. |
 | `timeout` | `60.0` | Per-request timeout in seconds |
 | `max_retries` | `3` | Total attempts per request, the first included, as in `LLMConfig` |
 | `max_parallel_requests` | `None` | Concurrent requests, shared by every decision-model config whose base URL has the same host |
 | `cache_enabled` / `cache_dir` / `cache_ttl` | `False` / `".autorubric_cache"` / `None` | Disk response cache, as in `LLMConfig` |
-| `extra_headers` | `{}` | Additional HTTP headers (not the ones the SDK sets itself, such as `Authorization`) |
+| `extra_headers` | `{}` | Additional HTTP headers (not the ones the client sets itself, such as `Authorization`) |
 | `binary_framing` | `"noul_framed"` | How binary criteria are posed |
 | `ordinal_framing` | `"choice"` | How ordinal multi-choice criteria are posed |
 | `decision_threshold` | `0.5` | P(MET) cut for the Noul framings |
-| `input_cost_per_token` | `None` | Price in USD per input token |
-| `capabilities` | `None` | What the model accepts, as a registry-shaped entry (`provider`, `images`, and with images the limits `image_formats`, `min_side_px`, `max_side_px`, `max_image_bytes`, `max_request_bytes`). When set it replaces the registry entry for this judge. Read only for content holding images; see [Declaring a model's capabilities](../api/decision-models.md#declaring-a-models-capabilities) |
+| `input_cost_per_token` | `None` | Price in USD per input token. When set, it replaces any price AutoRubric would otherwise use (see [Cost](#cost)) |
+| `capabilities` | `None` | What the model accepts, as a registry-shaped entry: `provider`, `images`, the optional flags `audio`, `video` and `pdf`, and with images any of the limits `image_formats`, `min_side_px`, `max_side_px`, `max_image_bytes`, `max_request_bytes`. When set it replaces the registry entry for this judge. Read only for content holding images or other media; see [Declaring a model's capabilities](../api/decision-models.md#declaring-a-models-capabilities) |
+| `backend` | `None` | A callable that runs an open model in this process. See [An open model in this process](#an-open-model-in-this-process) |
 
 `max_retries` and `max_parallel_requests` must be integers of at least 1. Numpy integers are accepted and stored as plain `int`; a `bool` or a float raises `ValueError`.
 
-### Self-hosted endpoints
+### Providers
 
-Any served model that implements the System One protocol works. Point `api_base` at it:
+The prefix of `model` says whose API the judge calls, as it does for an LLM judge. A model without one of these prefixes is a TypeSafe model, as it was before other providers existed.
+
+| `model` | Example | API key read from | Content |
+|---|---|---|---|
+| no prefix, or `typesafe/` | `jev-latest` | `TYPESAFE_API_KEY` | text, images |
+| `openai/` | `openai/gpt-6-luna` | `OPENAI_API_KEY` | text, images |
+| `gemini/` | `gemini/gemini-decision-1` | `GEMINI_API_KEY`, else `GOOGLE_API_KEY` | text, images, audio, video, PDF |
+| `openrouter/` | `openrouter/microsoft/microsoft-decision-1.1` | `OPENROUTER_API_KEY` | text, images |
+| `systemone/`, with `api_base` | `systemone/LiquidAI/d1-omni-600M` | none; `api_key` is optional | what `capabilities` declares |
+| any id, with `backend=` | `LiquidAI/d1-omni-600M` | none | what `capabilities` declares |
+
+Every provider grades the same way: one request per item, the same framings, the same confidence, and the same reports. A judge of any provider can stand alone, sit in a [mixed ensemble](#mixed-ensembles), or be the first stage of a [cascade](#the-confidence-cascade).
+
+#### TypeSafe
+
+```python
+from autorubric import DecisionModelConfig
+
+jev = DecisionModelConfig(model="jev-latest")  # or "typesafe/jev-latest"
+```
+
+Nothing about TypeSafe judges has changed. A self-hosted endpoint that speaks TypeSafe's own wire format is still reached with a model id and `api_base`:
 
 ```python
 import os
@@ -74,9 +101,84 @@ my_dm = DecisionModelConfig(
 )
 ```
 
-The base URL must be an absolute http(s) URL with no query, fragment or credentials; anything else raises `ValueError` when the grader is built. Requests honour the environment's TLS and proxy settings (`SSL_CERT_FILE`, `HTTPS_PROXY` and the like). An experiment's manifest records only the host of the base URL, never the key.
+Such a judge sends its requests through the TypeSafe SDK, which needs an API key and sends images as multipart bodies. For a server that takes plain JSON, use [`systemone/`](#an-open-model-behind-an-http-server). To send a TypeSafe-served model whose own id begins with another provider's name, write the TypeSafe prefix too: `"typesafe/openai/x"` sends `"openai/x"` to TypeSafe.
 
-A self-hosted model is not in autorubric's decision-model registry, so grading content that holds images with it raises `ValueError` until you declare what it accepts with `capabilities=`. [Declaring a model's capabilities](../api/decision-models.md#declaring-a-models-capabilities) shows how.
+#### OpenAI Decisions API (backed by GPT-6-Luna)
+
+```python
+luna = DecisionModelConfig(model="openai/gpt-6-luna")  # reads OPENAI_API_KEY
+```
+
+Requests go to `https://api.openai.com/v1/decisions`, or to `OPENAI_BASE_URL` when it is set. A binary criterion is sent as OpenAI's `predicate` question. A predicate has no field for describing its two outcomes, so under the default `"noul_framed"` framing the MET and UNMET definitions are written into the question's instructions.
+
+#### Gemini
+
+```python
+gemini = DecisionModelConfig(model="gemini/gemini-decision-1")  # reads GEMINI_API_KEY
+```
+
+`GOOGLE_API_KEY` is read when `GEMINI_API_KEY` is not set. `gemini-decision-1` is the one decision model here that takes audio, video and PDFs as well as images (see [Grading Audio, Video and PDFs](media-inputs.md)).
+
+#### OpenRouter
+
+```python
+microsoft = DecisionModelConfig(
+    model="openrouter/microsoft/microsoft-decision-1.1"  # reads OPENROUTER_API_KEY
+)
+```
+
+Everything after `openrouter/` is the model id OpenRouter lists. OpenRouter's Decisions endpoint is at `/api/alpha/decisions`, an alpha path that OpenRouter may change.
+
+#### An open model in this process
+
+An open model can judge when it answers System One requests: it takes a state and typed questions and returns probabilities. LiquidAI's `d1-omni-600M` is one. Give the model as `backend`, a callable that takes the state and the questions and returns the answers:
+
+```python
+from system_one_server import d1_backend  # examples/system_one_server.py in the repository
+
+local = DecisionModelConfig(
+    model="LiquidAI/d1-omni-600M",
+    backend=d1_backend("LiquidAI/d1-omni-600M"),  # loads the model once, with transformers
+)
+```
+
+`backend` cannot be combined with `api_base`, `api_key`, `extra_headers` or a provider prefix; each raises `ValueError`. `timeout` and `max_retries` do not apply to it.
+
+#### An open model behind an HTTP server
+
+The `systemone/` prefix names a server, on your machine or elsewhere, that answers System One requests in plain JSON. `api_base` is required and `api_key` is optional:
+
+```python
+served = DecisionModelConfig(
+    model="systemone/LiquidAI/d1-omni-600M",
+    api_base="http://localhost:8000",
+)
+```
+
+[Running an Open Decision Model](open-decision-models.md) covers both routes: the requirements of `d1-omni-600M`, the reference server in `examples/system_one_server.py`, the JSON protocol a server must speak, writing a backend of your own, and how a backend is called, cached and recorded.
+
+#### Models the registry does not list
+
+AutoRubric's decision-model registry says what each listed model accepts beyond text. It lists the Jev models, the OpenAI Decisions API (backed by GPT-6-Luna), named `openai/gpt-6-luna`, `gemini/gemini-decision-1` and `openrouter/microsoft/microsoft-decision-1.1`. Any other model, an open model in particular, grades text without further setup, and raises `ValueError` for content that holds images or other media until you declare what it takes with `capabilities=`, such as `capabilities={"provider": "liquid", "images": True, "audio": True}`. [Declaring a model's capabilities](../api/decision-models.md#declaring-a-models-capabilities) gives the entry's format.
+
+`examples/decision_model_providers.py` in the repository grades one small rubric with each of OpenAI, Gemini and OpenRouter that has a key set, and prints the verdicts, usage and cost.
+
+#### Endpoints, limits and retries
+
+A base URL must be an absolute http(s) URL with no query, fragment or credentials; anything else raises `ValueError` when the grader is built. Requests honour the environment's TLS and proxy settings (`SSL_CERT_FILE`, `HTTPS_PROXY` and the like). An experiment's manifest records the provider (for a judge that is not TypeSafe's) and the host of the base URL, never the key.
+
+Each API sets its own limits:
+
+| | TypeSafe | OpenAI | Gemini | OpenRouter (Microsoft Decision 1.1) |
+|---|---|---|---|---|
+| Questions per request | not documented | 400 | 1,000 | not documented |
+| Score levels (`ordinal_framing="score"`) | 2 to 10 | 2 to 10 | 2 to 255 | 2 to 10 |
+| Choice option labels | | | at most 128 characters | |
+| Images | PNG, JPEG; sides 280 to 1568 px | PNG, JPEG | PNG, JPEG | PNG, JPEG; sides 280 to 1568 px |
+
+A criterion its API cannot express, such as a 12-level score for OpenAI or an option label of 200 characters for Gemini, is left out of the request and fails alone as a `parse` error, and the other criteria are still asked. A rubric with more criteria than one request may hold questions is not sent at all, and every criterion of the item fails. Images are converted to PNG or JPEG and fitted into the side limits before they are sent ([Images](../api/decision-models.md#images)).
+
+A request is tried again after a rate limit (429), a request timeout (408), a server error (500, 502, 503, 504), a connection failure or a timeout. `max_retries` is the total number of attempts. The wait doubles from half a second up to five seconds, or is the endpoint's `Retry-After` when it sends one.
 
 ### Framings
 
@@ -95,7 +197,7 @@ A self-hosted model is not in autorubric's decision-model registry, so grading c
 | Value | Question | Verdict | Can abstain |
 |---|---|---|---|
 | `"choice"` (default) | A choice over the option labels, the NA option included. Needs at most 255 options (labels are always unique: `Criterion` refuses repeated ones). | the selected option | Yes (the NA option) |
-| `"score"` | An ordered scale over the non-NA options (2 to 10 of them) | the expected level `s`, snapped to `round(s)` and clamped to the scale | No: the NA option is not offered |
+| `"score"` | An ordered scale over the non-NA options (2 to 10 of them; up to 255 for Gemini) | the expected level `s`, snapped to `round(s)` and clamped to the scale | No: the NA option is not offered |
 
 Python's `round` rounds half to even, so an expected level exactly halfway between two levels snaps to the even one. Options are always offered in the rubric's order: `shuffle_options` does not apply to decision models. A criterion its framing cannot express (more than 255 options for a choice, too few or too many levels for a score) is left out of the item's request and fails alone as a `parse` error; the other criteria are still asked.
 
@@ -107,17 +209,41 @@ AutoRubric computes each vote's confidence itself, from the probability `p` of t
 confidence = clamp((K * p - 1) / (K - 1), 0, 1)
 ```
 
-It is 1.0 when `p` is 1 and 0.0 at chance (`p = 1/K`) or below. For a Noul verdict at the default `decision_threshold=0.5` it equals `2 * |p - 0.5|`; for a choice it equals the confidence TypeSafe reports. A selected outcome can have less than chance probability (a snapped Score level, or a Noul verdict under a threshold other than 0.5); its confidence is then 0.0. Computing confidence from the distribution gives every framing and every endpoint one number on one scale, which is what makes a single cascade threshold meaningful.
+It is 1.0 when `p` is 1 and 0.0 at chance (`p = 1/K`) or below. For a Noul verdict at the default `decision_threshold=0.5` it equals `2 * |p - 0.5|`; for a choice it equals the confidence TypeSafe reports. The vendors define their own `confidence` fields in different ways, and AutoRubric does not read them. A selected outcome can have less than chance probability (a snapped Score level, or a Noul verdict under a threshold other than 0.5); its confidence is then 0.0. Computing confidence from the distribution gives every framing and every endpoint one number on one scale, which is what makes a single cascade threshold meaningful.
 
 LLM votes have `probabilities=None` and `confidence=None`.
 
 ### Cost
 
-A request's cost is its input tokens times `input_cost_per_token`. There is no built-in price table, because vendor prices change. With the default `None` the cost is unknown, and the decision model contributes nothing to a report's `completion_cost`: a standalone decision-model grader then reports `completion_cost=None`, and a cascade reports only its LLM part. Set the price whenever cost matters. The request's usage and cost are recorded once per item.
+Where a request's cost comes from depends on the provider:
+
+| Provider | Cost of a request |
+|---|---|
+| TypeSafe | input tokens times `input_cost_per_token`; unknown without it |
+| OpenAI | the tokens at the Decisions prices in LiteLLM's price map, with input tokens read from OpenAI's prompt cache and written to it at their own prices |
+| Gemini | the tokens at the model's prices in LiteLLM's price map |
+| OpenRouter | the cost OpenRouter reports for the request (`usage.cost`) |
+| `systemone/` and `backend=` | input tokens times `input_cost_per_token`; unknown without it |
+
+Setting `input_cost_per_token` replaces these for any provider: the cost is then every input token at that price. LiteLLM's price map is read from memory, with no request. A model it does not list has an unknown cost until you set the price.
+
+When the cost is unknown, the decision model contributes nothing to a report's `completion_cost`: a standalone decision-model grader then reports `completion_cost=None`, and a cascade reports only its LLM part. For a model you serve yourself the price is your own compute, so set `input_cost_per_token` whenever cost matters. The request's usage and cost are recorded once per item.
+
+Token usage is read from each API's own usage object into `TokenUsage`. For OpenAI, `cache_read_input_tokens` and `cache_creation_input_tokens` hold the input tokens read from and written to its prompt cache; both are part of `prompt_tokens`, not additions to it. Gemini also reports its input tokens by modality, which AutoRubric records as `input_tokens_by_modality`:
+
+```python
+from autorubric import Media
+
+report = await rubric.grade(to_grade=[Media("talk.mp3"), "Transcript: ..."], grader=grader)
+print(report.token_usage.input_tokens_by_modality)
+# {'text': 412, 'audio': 800}
+```
+
+The counts add up to `prompt_tokens`. Gemini counts a video's frames and a PDF's pages as `image` tokens. For every other judge the field is `None`.
 
 ### Reproducibility
 
-Decision-model answers are not bit-deterministic: repeating an identical request can return slightly different probabilities, so a verdict whose probability lies near `decision_threshold` can change between runs. With `cache_enabled=True`, re-running an experiment returns the stored answers, usage included. The cache key is the model, the resolved base URL, the state and the questions, plus the `judge_id` of any judge other than a lone `judge_model_config` judge, so that judges of one decision model keep their own answers. `decision_threshold` is not part of it, so changing the threshold re-reads cached answers instead of asking again. Failed requests are never cached.
+Decision-model answers are not bit-deterministic: repeating an identical request can return slightly different probabilities, so a verdict whose probability lies near `decision_threshold` can change between runs. With `cache_enabled=True`, re-running an experiment returns the stored answers, usage included. The cache key is the model, the resolved base URL, the state and the questions (and the provider, for a judge that is not TypeSafe's), plus the `judge_id` of any judge other than a lone `judge_model_config` judge, so that judges of one decision model keep their own answers. `decision_threshold` is not part of it, so changing the threshold re-reads cached answers instead of asking again. Failed requests are never cached.
 
 ## Standalone use
 
@@ -134,7 +260,7 @@ print(vote.verdict, vote.probabilities, vote.confidence, vote.reason)
 
 `probabilities` is keyed by verdict for binary criteria (`"MET"`, `"UNMET"`, and `"CANNOT_ASSESS"` for the `"choice"` framing), and by the original option index as a string (`"0"`, `"1"`, ...) for multi-choice criteria.
 
-**Failures.** A failed request abstains every criterion of that item for that judge, and each records the `error`: `infrastructure` for rate-limit, timeout, connection and server errors, `parse` for a request the endpoint rejected. Authentication, payment, permission and not-found errors (401, 402, 403, 404: a revoked key, an organization with no TypeSafe API credits left, or a base URL that names no System One endpoint) fail every request alike, so the grade raises a `ValueError` naming the judge instead, as for a misconfigured [LLM judge](llm-judges.md#standalone-use); in a cascade this raises rather than escalating every criterion. An answer that is missing or of the wrong type abstains only its own criterion, as a `parse` error. Under the default `CannotAssessStrategy.SKIP` abstentions are left out of the score. A failed request leaves the decision model with nothing judged on that item, so its `judge_scores` entry there is `None`. When no other judge answered either, the item has no score under any strategy: its report's `error` begins `Every criterion's judgment failed:`, and an `EvalRunner` run counts it as failed. A request that the endpoint answered, and billed, without a usable answer for any criterion fails the item the same way, and its cost still counts in the run's totals.
+**Failures.** A failed request abstains every criterion of that item for that judge, and each records the `error`: `infrastructure` for rate-limit, timeout, connection and server errors, `parse` for a request the endpoint rejected. Authentication, payment, permission and not-found errors (401, 402, 403, 404: a revoked key, an account with no credits left, a model the API does not have, or a base URL that names no endpoint) fail every request alike, so the grade raises a `ValueError` naming the judge instead, as for a misconfigured [LLM judge](llm-judges.md#standalone-use); in a cascade this raises rather than escalating every criterion. Some APIs report these errors under another status, and they raise all the same: Gemini answers 400 for an invalid key, OpenRouter answers 400 for a model it does not have, and OpenAI answers 429 for an account that is out of quota. OpenRouter's 403 is the exception. It means moderation flagged the item, so that item abstains. An answer that is missing or of the wrong type, or that the model refused to give (OpenAI and OpenRouter can refuse one question), abstains only its own criterion, as a `parse` error. Under the default `CannotAssessStrategy.SKIP` abstentions are left out of the score. A failed request leaves the decision model with nothing judged on that item, so its `judge_scores` entry there is `None`. When no other judge answered either, the item has no score under any strategy: its report's `error` begins `Every criterion's judgment failed:`, and an `EvalRunner` run counts it as failed. A request that the endpoint answered, and billed, without a usable answer for any criterion fails the item the same way, and its cost still counts in the run's totals.
 
 ## Mixed ensembles
 
@@ -147,6 +273,7 @@ from autorubric.graders import CriterionGrader, JudgeSpec
 grader = CriterionGrader(
     judges=[
         JudgeSpec(jev, "jev"),
+        JudgeSpec(DecisionModelConfig(model="openai/gpt-6-luna"), "luna"),
         JudgeSpec(LLMConfig(model="gemini/gemini-3-flash-preview"), "gemini"),
         JudgeSpec(LLMConfig(model="openai/gpt-5.6-luna"), "gpt"),
     ],
@@ -154,7 +281,7 @@ grader = CriterionGrader(
 )
 ```
 
-Votes are hard verdicts, aggregated like any ensemble's; probabilities are recorded, not fused. `final_reason` joins only the explanations that exist, so the decision model contributes none. A mixed ensemble is an ordinary full panel, so inter-judge agreement (`krippendorff_alpha`, `fleiss_kappa`) and per-judge metrics behave as for an all-LLM ensemble.
+Decision models of different providers can sit in one panel. Votes are hard verdicts, aggregated like any ensemble's; probabilities are recorded, not fused. `final_reason` joins only the explanations that exist, so the decision model contributes none. A mixed ensemble is an ordinary full panel, so inter-judge agreement (`krippendorff_alpha`, `fleiss_kappa`) and per-judge metrics behave as for an all-LLM ensemble.
 
 ## The confidence cascade
 
@@ -178,7 +305,7 @@ grader = CriterionGrader(
 
 **Configuration rules.**
 
-- The grader's one judge must be a decision model (`judge_model_config=DecisionModelConfig(...)`, or a single decision-model `JudgeSpec` in `judges`).
+- The grader's one judge must be a decision model of any provider (`judge_model_config=DecisionModelConfig(...)`, or a single decision-model `JudgeSpec` in `judges`).
 - Escalation judges must be LLMs. A bare `LLMConfig` becomes `[JudgeSpec(config, "escalation")]`; a list of `JudgeSpec` is aggregated with the grader's `aggregation`, `ordinal_aggregation` and `nominal_aggregation`.
 - Thresholds lie in [0, 1]. `judge_id`s must be unique across the decision model and the escalation judges.
 - `per_criterion` keys are criterion names; other and unnamed criteria use `threshold`. A name that matches no criterion of the rubrics being graded is warned about (once per `EvalRunner` run, or once per grader for direct `Rubric.grade` calls).

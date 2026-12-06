@@ -13,6 +13,7 @@ Students hand in short data-analysis reports, each a chart with a caption that i
 - Grading them with a decision model (Jev), which fits each image into its limits
 - Writing image parts into a dataset file and loading it back
 - Which image formats each kind of judge accepts
+- Where audio, video and PDFs are covered
 
 ## The Solution
 
@@ -108,7 +109,7 @@ The length penalty counts words of text only, so an image adds nothing to it. Fe
 
 ### Step 3: Grade with a Decision Model
 
-A decision model answers the whole rubric in one request whatever `llm_calls` says. Jev accepts images from `jev-1.14.0` on:
+A decision model answers the whole rubric in one request whatever `llm_calls` says. Jev accepts images from `jev-1.14.0` on, and so do the OpenAI Decisions API (backed by GPT-6-Luna), named `openai/gpt-6-luna`, `gemini/gemini-decision-1` and `openrouter/microsoft/microsoft-decision-1.1` (see [Providers](decision-models.md#providers)):
 
 ```python
 from autorubric import DecisionModelConfig, decision_model_capabilities
@@ -128,7 +129,7 @@ Jev reads only PNG and JPEG with sides between 280 and 1568 pixels, and it does 
 
 Which models accept images comes from autorubric's decision-model registry. A model it lists as text-only, such as `jev-1.13.0`, or a model it does not list, raises `ValueError` naming the judge and the model as soon as content holds an image, and no judge sends a request, not even the LLM judges of a mixed panel. [Model Capabilities](../api/decision-models.md#model-capabilities) has the entry format.
 
-For a model the registry does not list, such as a self-hosted endpoint, declare what it accepts on the judge's config, without editing the installed package. Pass `DecisionModelConfig(model=..., capabilities={...})` with the entry the registry would hold, such as `{"provider": "my-org", "images": True, "image_formats": ["png"], "min_side_px": 64, "max_side_px": 1024, "max_image_bytes": 4_000_000, "max_request_bytes": 8_000_000}`. Images are then fitted into those limits. The declared entry replaces the registry's for that judge, so it can also tighten a listed model's limits.
+For a model the registry does not list, such as a self-hosted endpoint, declare what it accepts on the judge's config, without editing the installed package. Pass `DecisionModelConfig(model=..., capabilities={...})` with the entry the registry would hold, such as `{"provider": "my-org", "images": True, "image_formats": ["png"], "min_side_px": 64, "max_side_px": 1024, "max_image_bytes": 4_000_000, "max_request_bytes": 8_000_000}`. Images are then fitted into those limits. Each limit is optional, and one you leave out is not enforced, so `{"provider": "my-org", "images": True}` sends PNG and JPEG images of any size. The declared entry replaces the registry's for that judge, so it can also tighten a listed model's limits.
 
 In a [cascade](cascade-grading.md), the escalation judges are LLM judges, and `llm_calls` applies to them as well. Called per criterion, an escalation judge receives the images in its call for each escalated criterion; with `llm_calls="per_item"`, in its one call for the item.
 
@@ -188,6 +189,8 @@ Loading opens no image, so a dataset whose figures are missing still loads, and 
 |-------|--------------|----------------------|
 | LLM judges | The image's own format | Sends the original bytes as a `data:` URL, never converted or resized, and only to a model LiteLLM lists or you declare (`LLMConfig(images=True)`) as accepting images. The provider's limits on formats, size and number of images apply. |
 | Jev (`jev-1.14.0`, `jev-latest`) | PNG and JPEG only | Fits every image: converts GIF, WebP and other unsupported encodings, scales, and pads with white. |
+| Microsoft Decision 1.1 (`openrouter/microsoft/microsoft-decision-1.1`) | PNG and JPEG only | Fits every image as for Jev, into sides of 280 to 1568 pixels. |
+| OpenAI Decisions API (backed by GPT-6-Luna), `openai/gpt-6-luna`; `gemini/gemini-decision-1` | PNG and JPEG | Re-encodes an image where Jev's rules would (GIF, WebP, an animation, an EXIF rotation, a progressive JPEG) but never scales or pads it, since no side or size limit is enforced. |
 
 PNG and JPEG are the safe choice for every judge. GIF and WebP are not accepted by every provider or model: some take only still GIFs, some do not list GIF at all, and a local model may read neither. A provider that refuses an image usually answers with a bad-request error, and the criterion then abstains (`CANNOT_ASSESS`) with the error on its report. If that happens, convert those images to PNG before grading:
 
@@ -207,6 +210,10 @@ def as_png(path: str) -> Image:
     return Image(buffer.getvalue())
 ```
 
+### Audio, video and PDFs
+
+`Image` is one name of `Media`, the class for everything in a submission that is not text: an image, an audio clip, a video or a PDF. `Media("chart.png")` and `Image("chart.png")` build the same object, so the code on this page works with either name. Audio, video and PDFs go to a judge that takes them: a decision model such as `gemini/gemini-decision-1`, or an LLM whose model takes the kind, such as `gemini/gemini-2.5-flash` (all three) or a Claude or OpenAI chat model (PDFs). [Grading Audio, Video and PDFs](media-inputs.md) is the recipe for those kinds: how a file's type is found, which judges take which kinds, when a file is uploaded to the provider, usage by modality, and `{"media": "<path>"}` parts in dataset files.
+
 !!! note "Custom graders"
     The abstract `Grader.judge` is annotated with `Content` for `to_grade`, `query` and `reference_submission`, where it was `str` before. A custom grader whose `judge` still annotates them as `str` runs exactly as before, but a type checker now reports its override as incompatible; annotate them as `Content` (`from autorubric import Content`). `Grader.grade` now raises `TypeError` for a query or reference submission that is not `Content`, such as a number or a list holding one. A custom grader whose judges read only text can check for images with `isinstance(to_grade, str)`.
 
@@ -218,10 +225,12 @@ def as_png(path: str) -> Image:
 - **Both `llm_calls` modes take images**: an LLM judge receives them in each call per criterion by default, or once per item with `"per_item"`
 - **Decision models** get images fitted into the limits their registry entry (or declared `capabilities`) gives (PNG or JPEG, 280 to 1568 pixels per side for Jev)
 - **Dataset files** hold images as `{"image": "<path>"}` parts, resolved against the file's directory
+- **`Media`** holds audio, video and PDFs as well as images, and `Image` is the same class; see [Grading Audio, Video and PDFs](media-inputs.md)
 
 ## Going Further
 
 - [Holistic Rubric grading](single-call-grading.md) - Validate `llm_calls="per_item"` on labelled data
-- [Decision-Model Judges](decision-models.md) - Jev alone, in a panel, or as a cascade's first pass
+- [Grading Audio, Video and PDFs](media-inputs.md) - Recordings, videos and PDF documents with a decision model that takes them
+- [Decision-Model Judges](decision-models.md) - A decision model alone, in a panel, or as a cascade's first pass
 - [Managing Datasets](managing-datasets.md) - Saving, loading and splitting datasets
 - [API Reference: Core Grading](../api/core-grading.md#submissions-with-images) - `Image`, `Content` and `ToGradeInput`

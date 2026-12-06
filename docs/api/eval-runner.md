@@ -178,6 +178,8 @@ Timing statistics for an evaluation run.
 
 Metadata for a saved experiment.
 
+`grader_config["judges"]` has one entry per judge. A decision-model judge's entry has `"judge_kind": "decision_model"`, its `model` as given, its framings and threshold, and `api_base_host`, the host its requests go to. An entry for a decision model that is not TypeSafe's also has `provider`: `"openai"`, `"gemini"`, `"openrouter"`, `"systemone"`, or `"local"` for a model run in this process with `backend=`, whose `api_base_host` is `null`. A TypeSafe judge's entry has no `provider` key, so manifests written before 1.8.0 and after it match for the same setup. API keys, URL paths, extra headers and the `backend` callable are never recorded.
+
 ::: autorubric.ExperimentManifest
     options:
       show_source: true

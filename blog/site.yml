@@ -11,7 +11,8 @@ page_size: 10
 llms:
   summary: >-
     AutoRubric is an open-source Python library for grading text and images against
-    weighted rubrics with AI judges: LLMs, decision models, or both.
+    weighted rubrics with AI judges: LLMs, decision models, or both. Judges of either
+    kind whose model accepts them also grade audio, video and PDFs.
   docs:
     - title: Documentation home
       url: https://autorubric.org/docs/

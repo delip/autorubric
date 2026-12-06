@@ -18,13 +18,13 @@ A Python library for evaluating text outputs against weighted criteria using AI 
 
 AutoRubric provides a structured, research-backed approach to evaluating LLM outputs using rubric-based grading with AI judges. Instead of relying on vague quality assessments, AutoRubric enables you to define explicit, weighted criteria and receive detailed per-criterion verdicts.
 
-Judges come in two kinds. [LLM judges](cookbook/llm-judges.md) take one criterion per call by default and explain each verdict — or, with `llm_calls="per_item"`, the whole rubric in one call. [Decision models](cookbook/decision-models.md), such as TypeSafe's Jev, always grade a whole rubric in one request and return probabilities instead of explanations. Use either alone, mix them in an ensemble, or let a decision model take the first pass and hand its uncertain criteria to an LLM.
+Judges come in two kinds. [LLM judges](cookbook/llm-judges.md) take one criterion per call by default and explain each verdict — or, with `llm_calls="per_item"`, the whole rubric in one call. [Decision models](cookbook/decision-models.md), such as TypeSafe's Jev, the OpenAI Decisions API (backed by GPT-6-Luna) and Gemini's `gemini-decision-1`, always grade a whole rubric in one request and return probabilities instead of explanations. Use either alone, mix them in an ensemble, or let a decision model take the first pass and hand its uncertain criteria to an LLM.
 
 ### Key Features
 
 - **Rubric-based evaluation**: Define weighted criteria with explicit requirements
 - **LLM judges**: Works with OpenAI, Anthropic, Google, Azure, Groq, Ollama, and 100+ providers via LiteLLM, with a written explanation for each verdict
-- **Decision-model judges**: Grade a whole rubric in one request with a probabilistic decision model such as TypeSafe's Jev, alone, in an ensemble, or as a cheap first pass with an LLM fallback
+- **Decision-model judges**: Grade a whole rubric in one request with a probabilistic decision model from TypeSafe, OpenAI, Gemini or OpenRouter, or an open model you run yourself, alone, in an ensemble, or as a cheap first pass with an LLM fallback
 - **Ensemble judging**: Combine multiple judges, LLMs and decision models alike, to reduce bias and improve robustness
 - **Few-shot learning**: Calibrate LLM judges with labeled examples
 - **Multi-choice criteria**: Support for ordinal and nominal scales beyond binary verdicts
@@ -105,7 +105,7 @@ AutoRubric is built on research findings about effective LLM-as-a-judge evaluati
 - Python 3.11+
 - [LiteLLM](https://docs.litellm.ai/) for multi-provider LLM support
 - [Pydantic](https://docs.pydantic.dev/) for structured outputs
-- Optional: the TypeSafe SDK for decision-model judges (`pip install 'autorubric[typesafe]'`)
+- Optional: the TypeSafe SDK for TypeSafe's decision-model judges (`pip install 'autorubric[typesafe]'`). Decision models from OpenAI, Gemini and OpenRouter need no extra. `pip install 'autorubric[all]'` installs every optional extra
 
 ## References
 

@@ -1235,6 +1235,11 @@ DECISION_MODEL_REFERENCE_INSTRUCTION = (
     "its own merits, not by its resemblance to the reference."
 )
 
+# Sentence defining the yes and no outcomes of a framed binary question, for an API whose
+# yes/no question has no fields for them (OpenAI's predicate). ``{met}`` and ``{unmet}`` are
+# the MET/UNMET definitions the other APIs carry as the outcomes' descriptions.
+DECISION_MODEL_OUTCOMES_INSTRUCTION = "Answer true if: {met}. Answer false if: {unmet}."
+
 # Label before the verbatim criterion requirement, which always ends the instructions.
 DECISION_MODEL_CRITERION_PREFIX = "Criterion: "
 

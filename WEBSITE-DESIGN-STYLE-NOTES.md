@@ -324,6 +324,25 @@ Keep card descriptions to 2–3 lines (suits the compact `0.9rem`). Don't set ex
 
 ---
 
+### 7.9 Tinted panel (asides, summaries, notes, warnings, quotations)
+The one way to set a block apart from the prose on any AutoRubric surface: the landing page, the Research page, the blog, the docs and cookbook, and generated artifacts such as HTML reports and social cards.
+
+**Never use a side stripe.** A side stripe is a block whose one edge, usually the left, is thicker or differently colored than the rest (`border-left: 3px solid var(--accent)` on a box). Do not use it for callouts, summaries, admonitions, quotations or signatures. It is the most common mark of a generated page.
+
+The panel has two parts.
+
+- **The panel** is a faint wash of the accent with an accent-tinted `1px` border on all four sides, the same on each. `background: color-mix(in srgb, var(--accent) 7%, <ground>)`; `border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border))`; radius `12px` (`8px` for a small one such as a quotation); padding `24px`. `<ground>` is the background the panel sits on, `--bg-primary` unless it sits inside a card or band.
+- **The label** is optional and says what the block is ("In this release", "Warning"). It sits in the top border, its text vertically centered on the border line, `14px` from the left corner: `position: absolute; top: 0; transform: translateY(-50%); line-height: 1; padding: 0 10px`; Inter `0.95rem`/600 in `--accent`. The border must appear to break around the words, so the label's own background is split at the border line, with the ground above and the panel's tint below: `background: linear-gradient(<ground> 50%, <tint> 50%)`. This hard-stop `linear-gradient` paints two flat colors and is the one permitted use of the function (§2 still forbids visible gradients). A labelled panel has `30px` top padding, and enough margin above it for the half of the label that stands outside.
+
+Rules:
+- One accent. A note, a tip and a warning take the same gold panel; the label's word (and, in the docs, its icon) says which it is. No second hue per type.
+- A block with no name (a quotation, a paper's abstract) is the panel without a label.
+- Where gold text would fall under 4.5:1, as on the docs' light scheme, the label text takes the primary text color and the icon keeps the accent.
+- Do not nest panels, and do not put more than about one per screen of prose. A page of panels sets nothing apart.
+- A `1px` grey line that shows nesting or position (the docs' indent guide under a class, the blog rail's current-section marker) is navigation, not a panel, and is unaffected.
+
+Where it lives: `blog/_shared/base.css` (`.callout`, `.callout-title`, `.prose blockquote`, and the tokens `--panel-ground`, `--panel-tint`, `--panel-border`); `docs/assets/stylesheets/extra.css` (every Material admonition); `docs/research/index.html` (`.pub-abstract-body`). A new surface copies the recipe; it does not invent another aside style.
+
 ## 8. Iconography
 
 A single, tight inline-SVG system. **No raster imagery anywhere.** Fourteen icons, all Feather/Lucide line glyphs.
@@ -455,6 +474,7 @@ The page has a clean semantic skeleton — `<html lang="en">`, single `<header>`
 | Reuse exact rem sizes / px steps / `8px`+`12px` radii from the catalogs | Invent intermediate sizes (`1.1rem`, `2rem`), odd spacing (`12/14/18px`), or new radii |
 | Keep type to Inter 400/500/600/700 and code to JetBrains Mono 400 | Use unloaded weights (800/900), italic Inter, or bold mono code |
 | Nest content in `.container`; use the 1200/960/800/700 measure ladder | Set width/margins on sections directly, or add arbitrary max-widths |
+| Set a block apart with the tinted panel, its label in the top border (§7.9) | Give a box a thicker or colored edge on one side (the side stripe) |
 | Keep `auto-fit minmax(280px,1fr)` grid + `1px var(--border)` dividers | Add column overrides or a non-`#30363d`/non-`1px`/shadow divider |
 | Keep the hero `<br>`+`<span>` (gold subject line, 700/`3.2rem`/lh 1.15) | Color the whole H1 gold, drop the `<br>`, or change the span's weight/size |
 | Make new icons 24×24 `fill=none` `stroke-width=2` Feather/Lucide; role-correct stroke | Use filled/duotone/different-grid glyphs, per-icon stroke widths, or hard-coded `#f0b429` in SVG |

@@ -65,14 +65,14 @@ var(--border)`, `margin-top: 16px` (0 at ≥1100px), items 8px apart. Links: blo
 `color 0.2s, border-color 0.2s`; hover → `--text-primary`; current
 (`[aria-current="location"]`) → `--text-primary` with a gold left border.
 
-**"In this release" summary** (directive). `<section class="summary"
+**"In this release" summary** (directive). `<section class="summary callout"
 aria-labelledby="in-this-release">` before the first content heading, holding
-`<h2 id="in-this-release">In this release</h2>`, the body's first paragraph and the
+`<h2 class="callout-title" id="in-this-release">In this release</h2>`, the body's first paragraph and the
 two-bullet `<ul>` (and nothing else; the "The release also tells…" paragraph and the
-install command follow outside the box). Box: `--bg-secondary`, 1px border,
-`border-left: 3px solid var(--accent)`, radius 12px, padding 24px, children 16px
-apart, list `padding-left: 20px`. Its `h2` is set small: 1rem/600/lh 1.5, gold,
-`margin-top: 0`.
+install command follow outside the box). The box is the base `.callout` (the
+site's tinted panel, style notes §7.9) and its `h2` the base `.callout-title`, the
+label set into the top border. The post adds only: children 16px apart, list
+`padding-left: 20px`. No side stripe.
 
 **Alice and Bob** (directive). `<div class="compare wide">`: grid,
 `repeat(auto-fit, minmax(320px, 1fr))`, `gap: 20px`, `align-items: start` (two
@@ -122,8 +122,8 @@ Code inside tables does not wrap. Tables in the body have `min-width: 600px`, so
 375px they scroll inside `.table-wrap` instead of squeezing.
 
 **Memory callout** (directive). `<aside class="callout" role="note">` holding only
-the "**Memory.**" paragraph (the run-in bold stays; no separate callout title). Base
-callout plus `border-left: 3px solid var(--accent)`. The `evaluate()` code block
+the "**Memory.**" paragraph (the run-in bold stays; no separate callout title). The base
+callout (the tinted panel) as it is, with no label and no side stripe. The `evaluate()` code block
 follows it outside the box.
 
 **Cost comparison** (directive). `<div class="cost">` (`--bg-secondary`, 1px border,
@@ -239,7 +239,7 @@ does: few words, very large type, one bold motif, no small text.
 
 ## Deviations
 
-- The "In this release" box title is an `<h2>` (set at 1rem, gold), so the summary is
+- The "In this release" box title is an `<h2>` (the panel's label), so the summary is
   a named section an answer engine can lift and the rail can link to.
 - Layout: a 220px sticky contents rail from 1100px (a breakpoint of the post's own),
   and 960px blocks (comparison, code, tables, cost box, link cards) beside a 700px
@@ -281,3 +281,8 @@ does: few words, very large type, one bold motif, no small text.
   `og:image:alt` and `twitter:image:alt` rewritten to match.
 - v1 (2026-11-10): the card's URL is now `card.png?v=2` (front matter `image`), so platforms
   that cached the first card fetch the redesigned one. The file is still `card.png`.
+- v1 (2026-12-05): the "Upgrade Notes" link now goes to the release's file in the
+  repository (`upgrade-notes/1.7.0.md` on GitHub); the docs page it pointed to is gone.
+- v1 (2026-12-05): the summary box and the memory callout are now the site's tinted
+  panel (base `.callout`), the summary's title set into the top border; both gold left
+  borders are gone.

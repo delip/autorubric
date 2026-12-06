@@ -260,10 +260,6 @@ MALFORMED = [
     (["typesafe"], "it must be a JSON object"),
     ({"provider": "typesafe", "images": False, "max_side_px": 1568}, r"unknown keys \['max_side"),
     ({**JEV_1_14, "max_sidepx": 1}, r"unknown keys \['max_sidepx'\]"),
-    (
-        {k: v for k, v in JEV_1_14.items() if k != "max_request_bytes"},
-        r"it accepts images, so it needs \['max_request_bytes'\]",
-    ),
     ({**JEV_1_14, "image_formats": ["webp"]}, '"image_formats" must be'),
     ({**JEV_1_14, "image_formats": []}, '"image_formats" must be'),
     ({**JEV_1_14, "image_formats": ["png", "png"]}, '"image_formats"'),

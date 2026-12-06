@@ -1,13 +1,13 @@
-"""Submission content: text, images, and interleaved documents of both.
+"""Submission content: text, media (images, audio, video, PDFs), and documents of both.
 
-A submission (and a query or reference submission) is ``Content``: a string, an ``Image``,
-or a sequence of strings and images read in order (a *document*, such as a figure followed
-by its caption). The helpers here are the one place that reads content: they put it in a
-canonical form (``_normalize_content``), join it (``_concat``), take its text
-(``_content_text``, ``_content_preview``), take what follows a prefix
-(``_content_removeprefix``), tell it from other values (``_is_content``),
-identify it (``_content_digest``, ``_content_key``) and read its image files
-(``_load_content``, ``_load_content_async``).
+A submission (and a query or reference submission) is ``Content``: a string, a ``Media``
+(``Image`` is the same class, the name it had when it held images only), or a sequence of
+strings and media read in order (a *document*, such as a figure followed by its caption).
+The helpers here are the one place that reads content: they put it in a canonical form
+(``_normalize_content``), join it (``_concat``), take its text (``_content_text``,
+``_content_preview``), take what follows a prefix (``_content_removeprefix``), tell it from
+other values (``_is_content``), identify it (``_content_digest``, ``_content_key``) and read
+its media files (``_load_content``, ``_load_content_async``).
 
 This module imports nothing from ``autorubric``, so every other module can import it.
 """
@@ -18,12 +18,13 @@ import asyncio
 import base64
 import hashlib
 import io
+import mimetypes
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
-from typing import cast
+from typing import Literal, cast
 
 import PIL.Image as pil_image
 
@@ -39,6 +40,71 @@ _MEDIA_TYPES = {
 }
 
 _DIGEST_DOMAIN = b"autorubric-content-v1\0"
+
+MediaKind = Literal["image", "audio", "video", "pdf"]
+"""The kinds of media content may hold."""
+
+
+def _kind_of(media_type: str) -> MediaKind | None:
+    """The kind of media a media type names, or ``None`` for one content cannot hold."""
+    if media_type == "application/pdf":
+        return "pdf"
+    main = media_type.partition("/")[0]
+    return cast(MediaKind, main) if main in ("image", "audio", "video") else None
+
+
+_MEDIA_TYPES_BY_EXTENSION = {
+    ".wav": "audio/wav",
+    ".mp3": "audio/mpeg",
+    ".aiff": "audio/aiff",
+    ".aif": "audio/aiff",
+    ".aac": "audio/aac",
+    ".ogg": "audio/ogg",
+    ".oga": "audio/ogg",
+    ".opus": "audio/opus",
+    ".flac": "audio/flac",
+    ".m4a": "audio/mp4",
+    ".mp4": "video/mp4",
+    ".m4v": "video/mp4",
+    ".mpeg": "video/mpeg",
+    ".mpg": "video/mpeg",
+    ".mov": "video/quicktime",
+    ".avi": "video/x-msvideo",
+    ".flv": "video/x-flv",
+    ".webm": "video/webm",
+    ".wmv": "video/x-ms-wmv",
+    ".3gp": "video/3gpp",
+    ".pdf": "application/pdf",
+}
+"""The media type of each audio, video and PDF file extension content recognises, the same
+on every platform and Python version. A file with another extension is given its type
+(``Media(path, media_type=...)``)."""
+
+_REGISTERED_MEDIA_TYPES = {"audio/x-wav": "audio/wav", "audio/x-aiff": "audio/aiff"}
+"""The registered names of media types Python's ``mimetypes`` table lists under an
+unregistered ``x-`` name, which APIs may not accept."""
+
+# Python's own table alone: the module-level functions also read the platform's files
+# (``/etc/mime.types``, the Windows registry), whose answers differ between machines.
+_BUILT_IN_MEDIA_TYPES = mimetypes.MimeTypes()
+
+
+def _media_type_by_extension(path: Path) -> str | None:
+    """The audio, video or PDF media type ``path``'s extension names, if it names one.
+
+    Read with no I/O from ``_MEDIA_TYPES_BY_EXTENSION``, then from Python's built-in
+    ``mimetypes`` table (never the platform's files, so a dataset names the same media on
+    every machine). A compressed file (``talk.wav.gz``) is not the media its inner
+    extension names. An image is never identified by its extension: Pillow reads its
+    format from its bytes.
+    """
+    listed = _MEDIA_TYPES_BY_EXTENSION.get(path.suffix.lower())
+    if listed is not None:
+        return listed
+    guessed, encoding = _BUILT_IN_MEDIA_TYPES.guess_type(path.name, strict=False)
+    if encoding is None and guessed is not None and _kind_of(guessed) in ("audio", "video", "pdf"):
+        return _REGISTERED_MEDIA_TYPES.get(guessed, guessed)
+    return None
 
 
 def _media_type_of(data: bytes, what: str) -> str:
@@ -75,60 +141,111 @@ def _media_type_of(data: bytes, what: str) -> str:
 
 
 @dataclass(frozen=True, init=False, repr=False)
-class Image:
-    """An image in submission content, read from a file or held as bytes.
+class Media:
+    """An image, audio clip, video or PDF in submission content, read from a file or held
+    as bytes. ``Image`` is this class under the name it had when it held images only.
 
-    ``Image(path)`` refers to an image file. The path (a ``str`` or ``os.PathLike``) is made
+    ``Media(path)`` refers to a file. The path (a ``str`` or ``os.PathLike``) is made
     absolute (``Path.absolute()``, against the current working directory, symlinks and
     ``..`` kept as written) and nothing is read: the file need not exist until its bytes
-    are needed. ``Image(data)`` holds a copy of ``data`` (``bytes``, ``bytearray`` or
+    are needed. ``Media(data)`` holds a copy of ``data`` (``bytes``, ``bytearray`` or
     ``memoryview``), whose format is checked at once.
 
-    An image may be PNG, JPEG, GIF or WebP, as Pillow identifies the format; a JPEG holding
-    several pictures (MPO) counts as a JPEG.
+    What the media is, its ``media_type``, is found in this order:
 
-    Two images are equal, and hash alike, when their sources are: the same absolute path,
-    or the same bytes. Comparing and hashing never read a file, so images of missing files
-    compare without raising. A file's image and the same bytes held in memory are different
-    values with the same ``digest``; content that must be identified by what it shows, not
-    where it comes from, uses the digest (see ``_content_digest``).
+    1. ``media_type``, when given and not an image type: an audio type (``"audio/wav"``), a
+       video type (``"video/mp4"``) or ``"application/pdf"``. Nothing checks the bytes
+       against it.
+    2. The bytes, when Pillow identifies them as a PNG, JPEG, GIF or WebP image (a JPEG
+       holding several pictures, MPO, counts as a JPEG). An image is always identified
+       this way, whatever ``media_type`` or the file's extension says.
+    3. A file's extension, when it names an audio or video type or a PDF (``.mp3``,
+       ``.wav``, ``.mp4``, ``.pdf``, ...; ``_MEDIA_TYPES_BY_EXTENSION``).
 
-    A file-backed image reads its file each time ``read_bytes()`` is called. Its
+    So ``Media("talk.mp3")`` and ``Media("paper.pdf")`` need nothing more, and audio, video
+    or PDF bytes need their ``media_type``. ``kind`` says which of the four it is.
+
+    Two media are equal, and hash alike, when their sources are: the same absolute path,
+    or the same bytes (and the same ``media_type`` given for audio, video or a PDF).
+    Comparing and hashing never read a file, so media of missing files compare without
+    raising. A file's media and the same bytes held in memory are different values with
+    the same ``digest``; content that must be identified by what it holds, not where it
+    comes from, uses the digest (see ``_content_digest``).
+
+    File-backed media read their file each time ``read_bytes()`` is called. Their
     ``media_type`` and ``digest`` come from the first read that needs them (both from the
-    same read) and are kept; so is ``_data_url``. Nothing else is kept, so an image that is
-    only compared, hashed or identified does not hold its bytes in memory. ``_loaded()``
-    reads the file once and returns an equal image that holds those bytes, whose
+    same read) and are kept; so is ``_data_url``. Nothing else is kept, so media that are
+    only compared, hashed or identified do not hold their bytes in memory. ``_loaded()``
+    reads the file once and returns equal media holding those bytes, whose
     ``read_bytes()``, ``media_type``, ``digest`` and ``_data_url`` all describe that one
     read.
 
-    An image pickles as its source alone: a file-backed image (loaded or not) unpickles as a
-    file-backed image that has read nothing, a bytes-backed one as its bytes. Copies
-    (``copy.copy``, ``copy.deepcopy``) are the image itself, as for any immutable value.
+    Media pickle as their source alone (and the ``media_type`` given): file-backed media
+    (loaded or not) unpickle as file-backed media that have read nothing, bytes-backed ones
+    as their bytes. Copies (``copy.copy``, ``copy.deepcopy``) are the media itself, as for
+    any immutable value.
 
     Example:
-        >>> from autorubric import Image
-        >>> figure = Image("figures/fig1.png")  # read when graded
+        >>> from autorubric import Image, Media
+        >>> figure = Image("figures/fig1.png")  # read when graded; the same as Media(...)
         >>> submission = [figure, "Figure 1: accuracy by model size."]
+        >>> talk = Media("talk.mp3")
+        >>> clip = Media(wav_bytes, media_type="audio/wav")
     """
 
     _path: Path | None
     _data: bytes | None
+    _declared: str | None
 
-    def __init__(self, source: str | os.PathLike[str] | bytes | bytearray | memoryview) -> None:
-        """Make an image from a file path or from image bytes.
+    def __init__(
+        self,
+        source: str | os.PathLike[str] | bytes | bytearray | memoryview,
+        media_type: str | None = None,
+    ) -> None:
+        """Make media from a file path or from bytes.
 
         Args:
-            source: A path to an image file (``str`` or ``os.PathLike``), or the image's
-                bytes (``bytes``, ``bytearray`` or ``memoryview``, copied).
+            source: A path to a file (``str`` or ``os.PathLike``), or the media's bytes
+                (``bytes``, ``bytearray`` or ``memoryview``, copied).
+            media_type: The media type of audio, video or a PDF, e.g. ``"audio/wav"``,
+                ``"video/mp4"`` or ``"application/pdf"``: needed for such bytes, and for a
+                file whose extension does not say. ``None`` (default) identifies an image
+                from its bytes and other media from the file's extension. An image type
+                changes nothing: an image is identified from its bytes.
 
         Raises:
-            TypeError: If ``source`` is neither a path nor bytes.
-            ValueError: If ``source`` is an empty path, or bytes that are empty, not an
-                image, or not PNG, JPEG, GIF or WebP.
+            TypeError: If ``source`` is neither a path nor bytes, or ``media_type`` is not
+                a string.
+            ValueError: If ``source`` is an empty path or empty bytes; if ``media_type``
+                is not an image, audio or video type or ``"application/pdf"``; or if bytes
+                given without an audio, video or PDF ``media_type`` are not a PNG, JPEG,
+                GIF or WebP image.
         """
+        declared: str | None = None
+        if media_type is not None:
+            if not isinstance(media_type, str):
+                raise TypeError(
+                    f"media_type must be a string such as 'audio/wav', got "
+                    f"{type(media_type).__name__}"
+                )
+            media_type = media_type.strip().lower()
+            kind = _kind_of(media_type)
+            if kind is None or "/" not in media_type or not media_type.partition("/")[2]:
+                raise ValueError(
+                    "media_type must be an image, audio or video type or 'application/pdf', "
+                    f"e.g. 'audio/wav'; got {media_type!r}"
+                )
+            if kind != "image":
+                declared = media_type
+        object.__setattr__(self, "_declared", declared)
         if isinstance(source, bytes | bytearray | memoryview):
             data = bytes(source)
-            media_type = _media_type_of(data, "Image data")
+            if declared is None:
+                media_type = _media_type_of(data, "Image data")
+            elif not data:
+                raise ValueError("Media data is empty")
+            else:
+                media_type = declared
             object.__setattr__(self, "_path", None)
             object.__setattr__(self, "_data", data)
             self.__dict__["media_type"] = media_type
@@ -178,11 +295,22 @@ class Image:
         path = self._path
         assert path is not None  # an image holds either bytes or a path
         data = path.read_bytes()
-        return data, _media_type_of(data, f"Image file {path}")
+        if self._declared is not None:
+            if not data:
+                raise ValueError(f"Media file {path} is empty")
+            return data, self._declared
+        try:
+            return data, _media_type_of(data, f"Image file {path}")
+        except ValueError:
+            by_extension = _media_type_by_extension(path)
+            if by_extension is None or not data:
+                raise
+            return data, by_extension
 
     @cached_property
     def media_type(self) -> str:
-        """The image's media type: ``image/png``, ``image/jpeg``, ``image/gif`` or ``image/webp``.
+        """The media type: an image's is ``image/png``, ``image/jpeg``, ``image/gif`` or
+        ``image/webp``; audio, video and PDFs have the type given or their extension's.
 
         Raises:
             OSError: If a file-backed image's file cannot be read.
@@ -194,8 +322,30 @@ class Image:
         return self.__dict__["media_type"]
 
     @cached_property
+    def kind(self) -> MediaKind:
+        """What the media is: ``"image"``, ``"audio"``, ``"video"`` or ``"pdf"``, by its
+        ``media_type``.
+
+        Raises:
+            OSError: If a file-backed image's file cannot be read (as ``media_type``).
+        """
+        kind = _kind_of(self.media_type)
+        assert kind is not None  # every media type media may have names a kind
+        return kind
+
+    @property
+    def _kind_hint(self) -> MediaKind:
+        """The media's kind as far as it is known without reading a file: from the
+        ``media_type`` given or already read, else from the file's extension, else an image."""
+        media_type = self._declared or self.__dict__.get("media_type")
+        if media_type is None and self._path is not None:
+            media_type = _media_type_by_extension(self._path)
+        kind = None if media_type is None else _kind_of(media_type)
+        return kind or "image"
+
+    @cached_property
     def digest(self) -> str:
-        """The SHA-256 of the image's bytes, as 64 lowercase hex digits.
+        """The SHA-256 of the media's bytes, as 64 lowercase hex digits.
 
         Raises:
             OSError: If a file-backed image's file cannot be read.
@@ -227,7 +377,7 @@ class Image:
             return self
         data, media_type = self._read_file()
         assert self._path is not None  # read above
-        loaded = type(self)(self._path)
+        loaded = type(self)(self._path, self._declared)
         loaded.__dict__.update(
             _held=data, media_type=media_type, digest=hashlib.sha256(data).hexdigest()
         )
@@ -245,28 +395,38 @@ class Image:
         return f"data:{loaded.media_type};base64,{encoded}"
 
     def __repr__(self) -> str:
+        # An image is shown as ``Image(...)``, as it was before other media existed.
+        name = "Image" if self._kind_hint == "image" else "Media"
         if self._path is not None:
-            return f"Image({str(self._path)!r})"
-        return f"Image(<{len(self._data or b'')} bytes, {self.media_type}>)"
+            declared = "" if self._declared is None else f", media_type={self._declared!r}"
+            return f"{name}({str(self._path)!r}{declared})"
+        return f"{name}(<{len(self._data or b'')} bytes, {self.media_type}>)"
 
-    def __reduce__(self) -> tuple[type[Image], tuple[Path | bytes]]:
+    def __reduce__(self) -> tuple[type[Media], tuple[Path | bytes] | tuple[Path | bytes, str]]:
         source = self._path if self._path is not None else self._data
-        assert source is not None  # an image holds either bytes or a path
-        return (type(self), (source,))
+        assert source is not None  # media hold either bytes or a path
+        if self._declared is None:
+            return (type(self), (source,))
+        return (type(self), (source, self._declared))
 
-    def __copy__(self) -> Image:
+    def __copy__(self) -> Media:
         return self
 
-    def __deepcopy__(self, memo: dict[int, object]) -> Image:
+    def __deepcopy__(self, memo: dict[int, object]) -> Media:
         return self
 
 
-Content = str | Image | Sequence[str | Image]
+Image = Media
+"""``Media`` under the name it had when it held images only. ``Image("fig.png")`` and
+``Media("fig.png")`` are the same value, and ``isinstance(x, Image)`` is true of any media."""
+
+Content = str | Media | Sequence[str | Media]
 """What a submission, query or reference submission may be.
 
-A string; an ``Image``; or a sequence (a list or tuple) of strings and images read in
-order, a document such as ``[Image("fig1.png"), "Figure 1: accuracy by model size."]``.
-A sequence holding only strings is the same content as their concatenation.
+A string; a ``Media`` (an image, audio clip, video or PDF; ``Image`` is the same class); or
+a sequence (a list or tuple) of strings and media read in order, a document such as
+``[Image("fig1.png"), "Figure 1: accuracy by model size."]``. A sequence holding only
+strings is the same content as their concatenation.
 """
 
 _Normalized = str | tuple[str | Image, ...]
@@ -411,8 +571,18 @@ def _content_text(value: Content, *, image_marker: str = "\n") -> str:
 
 def _image_marker(image: Image) -> str:
     if image.path is not None:
-        return f"[image: {image.path.name}]"
-    return f"[image: {len(image.read_bytes())} bytes]"
+        return f"[{image._kind_hint}: {image.path.name}]"
+    return f"[{image._kind_hint}: {len(image.read_bytes())} bytes]"
+
+
+def _media_kinds(*contents: Content | None) -> set[MediaKind]:
+    """The kinds of media ``contents`` hold (``Media.kind``); empty for text alone.
+
+    Raises:
+        OSError: If file-backed media that do not hold their bytes cannot be read.
+        ValueError: If such a file is not supported media.
+    """
+    return {media.kind for content in contents if content is not None for media in _images(content)}
 
 
 def _content_preview(value: Content) -> str:

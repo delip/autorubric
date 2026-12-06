@@ -8,9 +8,11 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
+import httpx
 import pytest
 
 from autorubric import Criterion, CriterionVerdict, Rubric, TokenUsage
+from autorubric.decision_providers import _HttpDecisionClient
 from autorubric.llm import GenerateResult, LLMConfig
 from autorubric.types import CriterionJudgment
 
@@ -43,6 +45,31 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     for item in items:
         if item.get_closest_marker("live") is not None:
             item.add_marker(skip)
+
+
+@pytest.fixture(autouse=True)
+def _no_decision_api_requests(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    """No test reaches a hosted Decisions API or a System One server.
+
+    The decision-model clients that speak HTTP themselves (OpenAI's, Gemini's,
+    OpenRouter's, a ``systemone/`` server's) send through ``_HttpDecisionClient._transport``
+    when it is set. Here it is set to a transport that fails the test, so a test that
+    forgets to script its endpoint cannot spend a developer's credit (autorubric loads the
+    working directory's ``.env``, keys included, at import). A test that scripts an
+    endpoint replaces the transport with its own. The one exception is a test marked
+    ``live`` in a run given ``--live``, which is meant to reach the real API.
+    """
+    if request.node.get_closest_marker("live") is not None and request.config.getoption(
+        "--live", default=False
+    ):
+        return
+
+    def refuse(sent: httpx.Request) -> httpx.Response:
+        raise AssertionError(f"a test tried to reach the network: {sent.url}")
+
+    monkeypatch.setattr(_HttpDecisionClient, "_transport", httpx.MockTransport(refuse))
 
 
 def pytest_configure(config: pytest.Config) -> None:

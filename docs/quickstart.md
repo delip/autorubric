@@ -123,7 +123,7 @@ Graders evaluate responses against rubrics. The `CriterionGrader` is the main gr
 - **Single LLM**: One judge model
 - **Ensemble**: Multiple judges with aggregation
 - **Few-shot**: Calibration with labeled examples
-- **Decision model**: A probabilistic judge that grades the whole rubric in one request
+- **Decision model**: A probabilistic judge that grades the whole rubric in one request, from TypeSafe, OpenAI, Gemini or OpenRouter, or an open model you run yourself
 
 ```python
 from autorubric import LLMConfig

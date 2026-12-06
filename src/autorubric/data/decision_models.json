@@ -21,5 +21,28 @@
     "max_image_bytes": 16777216,
     "max_request_bytes": 33554432,
     "notes": "Tracks the newest Jev release; re-check its capabilities on every Jev release."
+  },
+  "openai/gpt-6-luna": {
+    "provider": "openai",
+    "images": true,
+    "image_formats": ["png", "jpeg"],
+    "notes": "OpenAI Decisions API (backed by GPT-6-Luna). OpenAI resizes large images itself and documents no side or size limits for this endpoint, so none are enforced here."
+  },
+  "gemini/gemini-decision-1": {
+    "provider": "gemini",
+    "images": true,
+    "audio": true,
+    "video": true,
+    "pdf": true,
+    "image_formats": ["png", "jpeg"],
+    "notes": "Gemini's Decisions API. Media are sent inline, so a request's media together must stay within the API's inline request limit; larger files need the Files API, which autorubric does not use."
+  },
+  "openrouter/microsoft/microsoft-decision-1.1": {
+    "provider": "openrouter",
+    "images": true,
+    "image_formats": ["png", "jpeg"],
+    "min_side_px": 280,
+    "max_side_px": 1568,
+    "notes": "Microsoft Decision 1.1 through OpenRouter's Decisions API. The side limits are the endpoint's own (its 400 and 413 answers state them); it states no byte limits."
   }
 }

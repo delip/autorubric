@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AutoRubric 1.7.0: grade images against a rubric — AutoRubric Blog</title>
-    <meta name="autorubric:source" content="version=1; post=sha256:b06cc95420647ae5c574b5909d15c8f9bf8cb90e42b11e7ca6325ebc971ca123; design=sha256:52fb390e7621d120e984eaf5bae5384cf724222070909f39cc7bf622ea440040">
+    <meta name="autorubric:source" content="version=1; post=sha256:354b666837d48ba3caebabce84b534f85f216d47ee629cd8ef60138a9358025d; design=sha256:b3d8612a3c80cba09f68f409bfba20e38ca4522f301d6dafeea3c534c837dae8">
     <meta name="description" content="AutoRubric 1.7.0 grades charts, screenshots and scans against a rubric with LLM judges and decision models, and lowers per-criterion cost with prompt caching.">
     <meta name="author" content="Delip Rao">
     <meta name="keywords" content="release, images, prompt-caching, AutoRubric 1.7.0, image inputs, LLM judges, decision models, Jev, prompt cache, per-criterion grading, LiteLLM">
@@ -218,21 +218,7 @@
         }
 
         /* ---- "In this release" summary ---- */
-        .summary {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border);
-            border-left: 3px solid var(--accent);
-            border-radius: 12px;
-            padding: 24px;
-        }
         .summary > * + * { margin-top: 16px; }
-        .prose .summary h2 {
-            margin-top: 0;
-            font-size: 1rem;
-            font-weight: 600;
-            line-height: 1.5;
-            color: var(--accent);
-        }
         .summary ul { padding-left: 20px; }
 
         /* ---- Alice and Bob ---- */
@@ -319,9 +305,6 @@
         .prose tbody th[scope="row"] { color: var(--text-primary); font-weight: 500; }
         .table-wrap code, .cost tbody th { white-space: nowrap; }
         .post-body .table-wrap table { min-width: 600px; }
-
-        /* ---- Callout ---- */
-        .callout { border-left: 3px solid var(--accent); }
 
         /* ---- Cost comparison ---- */
         .cost {
@@ -485,8 +468,8 @@
             </nav>
 
             <div class="post-body prose">
-                <section class="summary" aria-labelledby="in-this-release">
-                    <h2 id="in-this-release">In this release</h2>
+                <section class="summary callout" aria-labelledby="in-this-release">
+                    <h2 class="callout-title" id="in-this-release">In this release</h2>
                     <p>AutoRubric 1.7.0 was released on October 31, 2026. It has two main changes.</p>
                     <ul>
                         <li><strong>Image inputs.</strong> A submission can now hold images as well as text, so a rubric can ask about a chart, a screenshot or a scanned page. LLM judges and decision models both grade them, and dataset files store them.</li>
@@ -833,7 +816,7 @@
                 <ul class="next wide">
                     <li><a href="https://autorubric.org/docs/cookbook/image-inputs/">Grading Submissions with Images</a>, the full recipe behind this post</li>
                     <li><a href="https://autorubric.org/docs/cookbook/fundus-image-quality/">Fundus Image Quality (EyeQ)</a>, a worked use case that grades retinal photographs</li>
-                    <li><a href="https://autorubric.org/docs/upgrading/">Upgrade Notes</a>, with every measurement for 1.7.0</li>
+                    <li><a href="https://github.com/delip/autorubric/blob/main/upgrade-notes/1.7.0.md">Upgrade Notes</a>, with every measurement for 1.7.0</li>
                     <li><a href="https://autorubric.org/docs/cookbook/decision-models/">Decision-Model Judges</a></li>
                 </ul>
 

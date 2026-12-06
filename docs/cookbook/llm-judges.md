@@ -59,6 +59,8 @@ Every field except `model` has a default. [LLM Infrastructure](../api/llm.md) is
 | `extra_headers` | `{}` | Additional HTTP headers sent with every call |
 | `extra_params` | `{}` | Additional LiteLLM parameters sent with every call |
 | `images` | `None` | Whether the model accepts images: `None` looks the model up in LiteLLM's model map the first time a grader is to send it an image, and `True` or `False` is your declaration, which wins over the map. Never sent, and read only for content holding images; see [Images in Prompts](../api/llm.md#images-in-prompts) |
+| `audio`, `video`, `pdf` | `None` | The same declaration for audio clips, videos and PDFs; see [Audio, Video and PDFs in Prompts](../api/llm.md#audio-video-and-pdfs-in-prompts) |
+| `upload_media_over_mb` | `10` | Audio, video and PDF files larger than this many megabytes are uploaded to the provider's files API instead of sent inside the request; `None` never uploads |
 
 ### Temperature
 
@@ -310,6 +312,6 @@ The upstream `rubric` library, from which AutoRubric was forked, shipped a mode 
 | Meta-rubric evaluation and rubric improvement | Yes | No: `ValueError` |
 | Role in a cascade | Escalation judge | First stage |
 | Missing credentials | Not checked when the grader is built; the first call's grade raises `ValueError` for OpenAI, OpenAI-compatible providers, Azure and Anthropic, while providers whose missing key LiteLLM reports as a connection error (e.g. Gemini, Vertex AI, Bedrock) abstain on every call as `infrastructure` | `ValueError` when the grader is built |
-| Providers and endpoints | 100+ providers through LiteLLM; proxies and self-hosted servers through `api_base` | TypeSafe's API, or any System One-compatible endpoint through `api_base`; needs `autorubric[typesafe]` |
+| Providers and endpoints | 100+ providers through LiteLLM; proxies and self-hosted servers through `api_base` | TypeSafe's API (needs `autorubric[typesafe]`), OpenAI's, Gemini's and OpenRouter's Decisions APIs, or an open System One model in process or behind `api_base` |
 
 An LLM judge fits when you need a written reason for each verdict, want to calibrate the judge with few-shot examples or your own prompts, need meta-rubric evaluation or rubric improvement, or want a particular provider's model. A decision model fits when the cost per item matters, since it sends the submission once for the whole rubric instead of once per criterion, and when you want a probability and a confidence for each verdict; [`llm_calls="per_item"`](#grading-a-whole-rubric-in-one-call) narrows that cost gap for an LLM judge without giving up its written explanations. Which kind is more accurate depends on your rubric and data: grade a labelled sample with each and compare them, as in [Validating Your Judge Against Human Labels](judge-validation.md). To combine the two, let a decision model take the first pass and escalate its uncertain criteria to an LLM, as in [Cheap First-Pass Grading with Jev and an LLM Fallback](cascade-grading.md).

@@ -69,6 +69,11 @@ class TokenUsage:
         total_tokens: Total tokens (prompt + completion).
         cache_creation_input_tokens: Tokens written to the provider's prompt cache.
         cache_read_input_tokens: Tokens read from the provider's prompt cache.
+        input_tokens_by_modality: Input tokens by the kind of input they came from, e.g.
+            ``{"text": 406, "image": 2176}``, for an API that reports them (Gemini's
+            Decisions API; its keys are the API's own modality names, lowercased). They are
+            a breakdown of ``prompt_tokens``, not an addition to it. ``None`` (default)
+            when the API reports none. Adding two usages adds them by modality.
 
     Example:
         >>> usage = TokenUsage(prompt_tokens=100, completion_tokens=50, total_tokens=150)
@@ -82,12 +87,19 @@ class TokenUsage:
     # Anthropic prompt caching fields
     cache_creation_input_tokens: int = 0
     cache_read_input_tokens: int = 0
+    input_tokens_by_modality: dict[str, int] | None = None
 
     def __add__(self, other: "TokenUsage") -> "TokenUsage":
         """Add two TokenUsage objects together."""
         if not isinstance(other, TokenUsage):
             return NotImplemented
+        by_modality: dict[str, int] | None = None
+        if self.input_tokens_by_modality is not None or other.input_tokens_by_modality is not None:
+            by_modality = dict(self.input_tokens_by_modality or {})
+            for modality, tokens in (other.input_tokens_by_modality or {}).items():
+                by_modality[modality] = by_modality.get(modality, 0) + tokens
         return TokenUsage(
+            input_tokens_by_modality=by_modality,
             prompt_tokens=self.prompt_tokens + other.prompt_tokens,
             completion_tokens=self.completion_tokens + other.completion_tokens,
             total_tokens=self.total_tokens + other.total_tokens,

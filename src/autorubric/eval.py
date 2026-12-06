@@ -38,7 +38,7 @@ from rich.progress import (
 
 from autorubric.content import _content_key
 from autorubric.dataset import DataItem, RubricDataset, _dataset_has_images
-from autorubric.decision import DecisionModelConfig, _url_host
+from autorubric.decision import _TYPESAFE_PROVIDER, DecisionModelConfig, _provider, _url_host
 from autorubric.graders.criterion_grader import (
     CriterionGrader,
     EscalationConfig,
@@ -241,6 +241,9 @@ def _llm_judge_entry(judge: Any, judge_id: str, model: str, config: Any) -> dict
     Last, ``images`` is recorded when the config declares it (``True`` or ``False``): it
     decides whether the judge may be sent images, so it is part of how a run was graded,
     though it enters no request. Unset (None, LiteLLM's model map asked), it is left out.
+    ``audio``, ``video`` and ``pdf`` follow it, recorded the same way, and then
+    ``upload_media_over_mb`` when it is not the default 10 (``None``, never upload, is
+    recorded as ``null``): it decides which media are uploaded to the provider.
     ``thinking`` is the normalized ``get_thinking_config()`` as ``{"level": ...,
     "budget_tokens": ...}``, the level as its plain string, or None for a budget given with
     no level (``budget_tokens``, when not None, is what is sent, the level otherwise). A
@@ -271,9 +274,14 @@ def _llm_judge_entry(judge: Any, judge_id: str, model: str, config: Any) -> dict
     seed = getattr(config, "seed", None)
     if isinstance(seed, int) and not isinstance(seed, bool):
         entry["seed"] = seed
-    images = getattr(config, "images", None)
-    if isinstance(images, bool):
-        entry["images"] = images
+    for flag in ("images", "audio", "video", "pdf"):
+        declared = getattr(config, flag, None)
+        if isinstance(declared, bool):
+            entry[flag] = declared
+    over = getattr(config, "upload_media_over_mb", 10)
+    is_size = isinstance(over, (int, float)) and not isinstance(over, bool)
+    if over is None or (is_size and over != 10):
+        entry["upload_media_over_mb"] = over
     return entry
 
 
@@ -309,8 +317,12 @@ def _decision_model_judge_entry(
     client resolved at construction (``api_base``, else ``TYPESAFE_BASE_URL``, else the
     SDK default); without such a client, the host of an explicit ``api_base``, else None.
     The rest of the URL (its path; a base URL cannot hold credentials), the API key and
-    ``extra_headers`` are never recorded. ``capabilities`` (``DecisionModelConfig``) is
-    recorded, as a copy, only when set.
+    ``extra_headers`` are never recorded, nor is ``backend``. ``capabilities``
+    (``DecisionModelConfig``) is recorded, as a copy, only when set, and ``provider`` (whose
+    API the judge calls: ``"openai"``, ``"gemini"``, ``"openrouter"``, ``"systemone"``, or
+    ``"local"`` for a model its ``backend`` runs in this process) only for a judge that does
+    not call TypeSafe's, whose ``api_base_host`` is the host of its API's resolved base URL
+    (None for ``"local"``).
     """
     clients = getattr(grader, "_decision_clients", None)
     client = clients.get(judge_id) if isinstance(clients, dict) else None
@@ -332,6 +344,10 @@ def _decision_model_judge_entry(
     # Only when set, so manifests of judges without it are unchanged.
     if config.capabilities is not None:
         entry["capabilities"] = copy.deepcopy(dict(config.capabilities))
+    # Only for a judge of another API than TypeSafe's, so TypeSafe manifests are unchanged.
+    provider = _provider(config)
+    if provider != _TYPESAFE_PROVIDER:
+        entry["provider"] = provider
     return entry
 
 
@@ -478,6 +494,10 @@ class ItemResult:
                 "completion_tokens": self.report.token_usage.completion_tokens,
                 "total_tokens": self.report.token_usage.total_tokens,
             }
+            # Only when the API reported it, so other items' entries are unchanged.
+            by_modality = self.report.token_usage.input_tokens_by_modality
+            if by_modality is not None:
+                report_dict["token_usage"]["input_tokens_by_modality"] = dict(by_modality)
         if self.report.completion_cost is not None:
             report_dict["completion_cost"] = self.report.completion_cost
 
@@ -515,6 +535,7 @@ class ItemResult:
                 prompt_tokens=report_data["token_usage"].get("prompt_tokens", 0),
                 completion_tokens=report_data["token_usage"].get("completion_tokens", 0),
                 total_tokens=report_data["token_usage"].get("total_tokens", 0),
+                input_tokens_by_modality=report_data["token_usage"].get("input_tokens_by_modality"),
             )
 
         report_type = report_data.get("report_type")

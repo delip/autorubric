@@ -20,6 +20,8 @@ Start here if you're new to AutoRubric. [LLM Judges](llm-judges.md) and [Decisio
 | [Cheap First-Pass Grading with Jev and an LLM Fallback](cascade-grading.md) | Short-Answer Grading | Calibrating and deploying a decision-model cascade |
 | [Holistic Rubric grading](single-call-grading.md) | Long-Answer Grading | Switching an LLM judge to one call per item, and validating the switch on labelled data |
 | [Grading Submissions with Images](image-inputs.md) | Chart Reports | Images in submissions, LLM and decision-model judges, image parts in dataset files |
+| [Grading Audio, Video and PDFs](media-inputs.md) | Recorded Talks | `Media` in submissions, Gemini's decision model, LLM judges and uploads, usage by modality, media parts in dataset files |
+| [Running an Open Decision Model](open-decision-models.md) | Clinic Notes | An open System One model in your process or behind an HTTP server, the JSON protocol, declared capabilities |
 
 ### Tier 2: Reliability
 
@@ -93,12 +95,14 @@ export ANTHROPIC_API_KEY=your_key_here
 export GEMINI_API_KEY=your_key_here
 ```
 
-For [decision-model judges](decision-models.md), install the TypeSafe extra and set its key:
+[Decision-model judges](decision-models.md) from OpenAI, Gemini and OpenRouter need no extra, only the provider's key. For TypeSafe's Jev, install the TypeSafe extra and set its key:
 
 ```bash
 pip install 'autorubric[typesafe]'
 export TYPESAFE_API_KEY=your_key_here
 ```
+
+`pip install 'autorubric[all]'` installs every optional extra.
 
 Then jump into [Your First Evaluation](first-evaluation.md) to get started.
 
@@ -120,5 +124,5 @@ All recipes assume:
 
 - Python 3.11+
 - AutoRubric installed (`pip install autorubric`)
-- An API key for at least one supported LLM provider (recipes that use a decision model also need a TypeSafe API key)
+- An API key for at least one supported LLM provider (a recipe that uses a decision model needs that model's provider key: TypeSafe's for Jev, or OpenAI's, Gemini's or OpenRouter's; an open model you run yourself needs none)
 - Basic familiarity with async/await (recipes use `asyncio.run()` for simplicity)

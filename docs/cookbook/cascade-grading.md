@@ -37,6 +37,8 @@ dm_grader = CriterionGrader(judge_model_config=jev)
 llm_grader = CriterionGrader(judges=[JudgeSpec(gemini, "escalation")], seed=SEED)
 ```
 
+Any decision model can be the first stage: one from another provider, such as the OpenAI Decisions API (backed by GPT-6-Luna), named `openai/gpt-6-luna`, or `gemini/gemini-decision-1`, or an open model given as `backend=` or `systemone/` (see [Providers](decision-models.md#providers)). The steps are the same. The numbers in this recipe were measured with Jev, so measure your own model on your own data before relying on them; Steps 3 to 5 do that.
+
 The LLM grader is built the way the cascade will call its fallback. `EscalationConfig(judges=gemini, ...)` names a bare `LLMConfig` `"escalation"`, and the cascade will use `seed=SEED`. With the same `judge_id` and `seed`, every prompt of the LLM run, option shuffles and few-shot examples included, is the prompt the live cascade sends for that criterion, so the offline replay reproduces the cascade exactly. The same applies if `llm_grader` and the cascade are both built with `llm_calls="per_item"`: an escalation judge then makes one full-rubric call for an item with any escalated criterion, instead of one call per escalated criterion, and the replay is still exact — see [Grading a whole rubric in one call](llm-judges.md#grading-a-whole-rubric-in-one-call) for the call, and [Offline calibration and replay](decision-models.md#offline-calibration-and-replay) for the `llm_calls` keyword of the replay and the calibration.
 
 ### Step 2: Split the Labelled Data

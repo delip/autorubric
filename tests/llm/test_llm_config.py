@@ -584,6 +584,10 @@ class TestLLMConfigToYaml:
             extra_headers={"X-Custom": "header"},
             extra_params={"custom_param": "value"},
             images=True,
+            audio=True,
+            video=False,
+            pdf=True,
+            upload_media_over_mb=25,
         )
 
         # Guard: a field added to LLMConfig later must be set here too, or this

@@ -41,6 +41,11 @@ dependencies = [
     "krippendorff>=0.8.2",
     # Detects, validates and resizes image inputs for both judge kinds.
     "pillow>=11.0.0",
+    # Sends requests to the decision-model APIs called without a vendor SDK (OpenAI's,
+    # Gemini's and OpenRouter's Decisions APIs, and System One servers). h11 writes its
+    # HTTP/1.1 requests; extra headers are checked with it.
+    "httpx>=0.27.0",
+    "h11>=0.16",
 ]
 
 [project.optional-dependencies]
@@ -50,6 +55,9 @@ dependencies = [
 # httpx2 is the SDK's HTTP stack (part of its public API); base URLs are parsed with it.
 # h11 writes its HTTP/1.1 requests; extra headers are checked with it.
 typesafe = ["typesafe-sdk>=0.7.5", "httpx2>=2.0.0", "h11>=0.16"]
+# Every extra above, now and in later releases: `pip install 'autorubric[all]'`. A new
+# extra is added to this list (a test checks that none is missing).
+all = ["autorubric[typesafe]"]
 
 [dependency-groups]
 dev = [
@@ -119,6 +127,7 @@ exclude = [
     "tests/",
     "docs/",
     "blog/",
+    "upgrade-notes/",
     "dist/",
     ".github/",
     ".claude/",

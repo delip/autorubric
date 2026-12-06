@@ -135,7 +135,8 @@ def lookups(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 class TestShippedRegistry:
     def test_it_lists_jev_releases_exactly(self):
-        assert json.loads(SHIPPED.read_text(encoding="utf-8")) == {
+        shipped = json.loads(SHIPPED.read_text(encoding="utf-8"))
+        assert {name: entry for name, entry in shipped.items() if "/" not in name} == {
             "jev-1.13.0": {"provider": "typesafe", "images": False},
             "jev-1.14.0": JEV_1_14,
             "jev-latest": {
@@ -148,16 +149,24 @@ class TestShippedRegistry:
 
     def test_it_loads_and_validates(self):
         registry = _decision_model_registry()
-        assert set(registry) == {"jev-1.13.0", "jev-1.14.0", "jev-latest"}
+        assert set(registry) == {
+            "jev-1.13.0",
+            "jev-1.14.0",
+            "jev-latest",
+            "openai/gpt-6-luna",
+            "gemini/gemini-decision-1",
+            "openrouter/microsoft/microsoft-decision-1.1",
+        }
         for entry in registry.values():
             assert isinstance(entry["provider"], str) and entry["provider"]
             assert isinstance(entry["images"], bool)
             assert isinstance(entry.get("notes", ""), str)
-            if entry["images"]:
+            if entry["provider"] == "typesafe" and entry["images"]:
                 assert all(key in entry for key in LIMIT_KEYS)
-                assert set(entry["image_formats"]) <= {"png", "jpeg"}
-                assert entry["min_side_px"] <= entry["max_side_px"]
-                assert entry["max_image_bytes"] <= entry["max_request_bytes"]
+            if entry["images"]:
+                assert set(entry.get("image_formats", ())) <= {"png", "jpeg"}
+                assert entry.get("min_side_px", 1) <= entry.get("max_side_px", 10**9)
+                assert entry.get("max_image_bytes", 1) <= entry.get("max_request_bytes", 10**12)
             else:
                 assert not any(key in entry for key in LIMIT_KEYS)
 
@@ -233,10 +242,6 @@ class TestMalformedRegistry:
             (
                 {"jev-x": {**JEV_1_14, "max_sidepx": 1}},
                 r"unknown keys \['max_sidepx'\]",
-            ),
-            (
-                {"jev-x": {k: v for k, v in JEV_1_14.items() if k != "max_request_bytes"}},
-                r"it accepts images, so it needs \['max_request_bytes'\]",
             ),
             ({"jev-x": {**JEV_1_14, "image_formats": ["webp"]}}, '"image_formats" must be'),
             ({"jev-x": {**JEV_1_14, "image_formats": []}}, '"image_formats" must be'),

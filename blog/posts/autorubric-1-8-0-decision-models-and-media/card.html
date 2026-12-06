@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Social card: AutoRubric 1.8.0</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 1200px; height: 630px; overflow: hidden; }
+    body {
+        background: #0d1117;
+        color: #e6edf3;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+        position: relative;
+    }
+    .mono { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace; }
+    /* Sized to stay legible when a platform shrinks the card to a ~250px thumbnail. */
+    .brand { position: absolute; left: 64px; top: 56px; display: flex; align-items: center; gap: 20px; }
+    .wordmark { font-size: 40px; font-weight: 700; }
+    .version {
+        font-size: 30px; font-weight: 700; color: #0d1117; background: #f0b429;
+        padding: 6px 16px; border-radius: 8px;
+    }
+    h1 {
+        position: absolute; left: 64px; top: 196px; width: 780px;
+        font-size: 92px; line-height: 1.12; font-weight: 700; letter-spacing: -2px;
+    }
+    h1 span { display: block; color: #f0b429; margin-top: 16px; white-space: nowrap; }
+
+    .motif { position: absolute; left: 868px; top: 196px; width: 268px; height: 320px; }
+    .bar {
+        position: absolute; left: 0; width: 268px; height: 62px; border-radius: 16px;
+        background: #21262d; border: 2px solid #30363d;
+    }
+    .bar::before {
+        content: ""; position: absolute; left: 22px; top: 23px; height: 12px; border-radius: 6px;
+        background: #8b949e; width: var(--w);
+    }
+    .bar::after {
+        content: ""; position: absolute; right: 18px; top: 15px; width: 28px; height: 28px;
+        border-radius: 50%; background: #f0b429;
+    }
+</style>
+</head>
+<body>
+    <div class="brand"><span class="wordmark">AutoRubric</span><span class="version mono">v1.8.0</span></div>
+    <h1>Decision models <span>Audio, video, PDF</span></h1>
+
+    <div class="motif" aria-hidden="true">
+        <div class="bar" style="top: 0; --w: 150px"></div>
+        <div class="bar" style="top: 86px; --w: 110px"></div>
+        <div class="bar" style="top: 172px; --w: 170px"></div>
+        <div class="bar" style="top: 258px; --w: 90px"></div>
+    </div>
+</body>
+</html>
