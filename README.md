@@ -211,3 +211,5 @@ MIT License - see LICENSE file for details.
 
 This research was developed with funding from the Defense Advanced Research Projects Agency’s (DARPA) SciFy program (Agreement No. HR00112520300). The views expressed
 are those of the author and do not reflect the official policy or position of the Department of Defense or the U.S. Government.
+
+This material is also based upon work supported by the U.S. National Science Foundation under Cooperative Agreement No. 2433450 (NSF AI Institute for Human-AI Cooperation; NSF HAIC). Any opinions, findings and conclusions or recommendations expressed in this material are those of the author(s) and do not necessarily reflect the views of the U.S. National Science Foundation.
