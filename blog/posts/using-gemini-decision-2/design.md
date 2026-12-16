@@ -140,7 +140,7 @@ the items both models answered: RiceChem 79.6/77.7 (−2.0, −4.7 to +0.7), Hea
   start at 0); gridlines every 10 (every 20 narrow); axis title "% of items matching the
   human label". Decision 1 dot `#3f8fe0`, Decision 2 dot `#c98d0c` (the Decision Index
   figure's validated pair), r 6 with a 2px `--bg-secondary` ring so equal values stay
-  visible (LFQA); a 2px `#6e7681` line joins them. Legend top left ("Decision 1",
+  visible (LFQA); a line joins them: 3px green `#3fb950` where Decision 2 is higher, 3px red `#f85149` where it is lower, 2px `#6e7681` where equal (author's request). The pair fails the validator's CVD check (deutan ΔE 2.2), so direction is never carried by color alone: the signed change on each row and the dots' order (blue to gold) carry it too. Legend top left ("Decision 1",
   "Decision 2"), "Change" header top right, the signed change right-aligned per row.
 - Rows whose interval excludes zero (ELLIPSE, HelpSteer2): name and change
   `--text-primary` 600; the rest `--text-secondary`.
@@ -262,3 +262,4 @@ at device scale 1 (about 42 KB). Built from the 1.8.0 card with its badge remove
 - v1 (2026-12-16): the datasets are public and labelled by others, so the section is now
   "How does it do on human-labelled datasets?" (id `how-does-it-do-on-human-labelled-datasets`)
   and no sentence calls them our own.
+- v1 (2026-12-16): the agreement figure's connecting lines are green for a gain and red for a loss, at the author's request.
