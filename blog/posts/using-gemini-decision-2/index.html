@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grading text, images, audio, video and PDFs with Gemini Decision 2 — AutoRubric Blog</title>
+    <meta name="autorubric:source" content="version=1; post=sha256:3b5f8180041572ddbafd3f9ec212306bdbc0d16535b516261a3b217df1580536; design=sha256:afe3aaddb50ed4a7c980d2862c2255af462d6e661af52fcabcfdd91c9d65ed19">
+    <meta name="description" content="Google released Gemini Decision 2 on December 15. Here is how to use it as an AutoRubric judge for text, images, audio, video and PDFs.">
+    <meta name="author" content="Delip Rao">
+    <meta name="keywords" content="decision-models, gemini, Gemini Decision 2, gemini-decision-2, Gemini Decisions API, decision models, AutoRubric 1.8.1, audio, video, PDF, confidence cascade">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://autorubric.org/blog/using-gemini-decision-2/">
+    <link rel="alternate" type="text/markdown" href="https://autorubric.org/blog/using-gemini-decision-2/index.md">
+    <link rel="alternate" type="application/atom+xml" title="AutoRubric Blog" href="/blog/feed.xml">
+
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="AutoRubric">
+    <meta property="og:title" content="Grading text, images, audio, video and PDFs with Gemini Decision 2">
+    <meta property="og:description" content="Google released Gemini Decision 2 on December 15. Here is how to use it as an AutoRubric judge for text, images, audio, video and PDFs.">
+    <meta property="og:url" content="https://autorubric.org/blog/using-gemini-decision-2/">
+    <meta property="og:image" content="https://autorubric.org/blog/using-gemini-decision-2/card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The AutoRubric wordmark, “Gemini Decision 2” in large type and “as a rubric judge” in gold, beside four stacked bars, each ending in a gold dot.">
+    <meta property="article:published_time" content="2026-12-16T09:30:00-05:00">
+    <meta property="article:modified_time" content="2026-12-16T09:30:00-05:00">
+    <meta property="article:author" content="Delip Rao">
+    <meta property="article:section" content="decision-models">
+    <meta property="article:tag" content="decision-models">
+    <meta property="article:tag" content="gemini">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Grading text, images, audio, video and PDFs with Gemini Decision 2">
+    <meta name="twitter:description" content="Google released Gemini Decision 2 on December 15. Here is how to use it as an AutoRubric judge for text, images, audio, video and PDFs.">
+    <meta name="twitter:image" content="https://autorubric.org/blog/using-gemini-decision-2/card.png">
+    <meta name="twitter:image:alt" content="The AutoRubric wordmark, “Gemini Decision 2” in large type and “as a rubric judge” in gold, beside four stacked bars, each ending in a gold dot.">
+
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://autorubric.org/blog/using-gemini-decision-2/#article",
+      "headline": "Grading text, images, audio, video and PDFs with Gemini Decision 2",
+      "description": "Google released Gemini Decision 2 on December 15. Here is how to use it as an AutoRubric judge for text, images, audio, video and PDFs.",
+      "url": "https://autorubric.org/blog/using-gemini-decision-2/",
+      "mainEntityOfPage": "https://autorubric.org/blog/using-gemini-decision-2/",
+      "datePublished": "2026-12-16T09:30:00-05:00",
+      "dateModified": "2026-12-16T09:30:00-05:00",
+      "author": [
+        {
+          "@type": "Person",
+          "name": "Delip Rao"
+        }
+      ],
+      "publisher": {
+        "@type": "Organization",
+        "name": "AutoRubric",
+        "url": "https://autorubric.org/"
+      },
+      "image": "https://autorubric.org/blog/using-gemini-decision-2/card.png",
+      "keywords": [
+        "decision-models",
+        "gemini",
+        "Gemini Decision 2",
+        "gemini-decision-2",
+        "Gemini Decisions API",
+        "decision models",
+        "AutoRubric 1.8.1",
+        "audio",
+        "video",
+        "PDF",
+        "confidence cascade"
+      ],
+      "articleSection": "decision-models",
+      "wordCount": 1193,
+      "inLanguage": "en",
+      "about": [
+        {
+          "@id": "https://autorubric.org/#software"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "Gemini Decision 2",
+          "creator": {
+            "@type": "Organization",
+            "name": "Google"
+          }
+        }
+      ],
+      "mentions": [
+        {
+          "@type": "Organization",
+          "name": "Google"
+        },
+        {
+          "@type": "Organization",
+          "name": "Artificial Analysis"
+        }
+      ],
+      "isPartOf": {
+        "@type": "Blog",
+        "name": "AutoRubric Blog",
+        "url": "https://autorubric.org/blog/"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://autorubric.org/#software",
+      "name": "AutoRubric",
+      "url": "https://autorubric.org/",
+      "applicationCategory": "DeveloperApplication"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "AutoRubric",
+          "item": "https://autorubric.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Blog",
+          "item": "https://autorubric.org/blog/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Grading text, images, audio, video and PDFs with Gemini Decision 2",
+          "item": "https://autorubric.org/blog/using-gemini-decision-2/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/blog/assets/base.css">
+
+    <style>
+        /* ---- Layout: one column; a sticky contents rail from 1100px ---- */
+        .post-layout { padding-bottom: 80px; }
+        .post-head { padding: 80px 0 40px; }
+
+        .post-body.prose { max-width: none; padding-bottom: 0; }
+        .post-body > * { max-width: var(--measure); }
+        .post-body > .wide,
+        .post-body > .code-block,
+        .post-body > .table-wrap { max-width: 960px; }
+        .post-body h2, .post-body h3 { scroll-margin-top: 24px; }
+
+        @media (min-width: 1100px) {
+            .post-layout {
+                display: grid;
+                grid-template-columns: 220px minmax(0, 1fr);
+                column-gap: 60px;
+                align-items: start;
+            }
+            .post-head { grid-column: 2; grid-row: 1; }
+            .toc { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 24px; margin-top: 80px; }
+            .post-body { grid-column: 2; grid-row: 2; }
+        }
+
+        /* ---- Post head ---- */
+        .post-head .eyebrow { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+        .post-head .eyebrow a:hover { color: var(--accent-hover); }
+        .post-head h1 { max-width: 800px; }
+        .post-head h1 .accent { display: block; color: var(--accent); }
+
+        /* ---- Contents rail ---- */
+        .toc details {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 40px;
+        }
+        .toc summary {
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .toc .toc-title {
+            display: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+        .toc ol { list-style: none; margin-top: 16px; border-left: 1px solid var(--border); }
+        .toc li + li { margin-top: 8px; }
+        .toc a {
+            display: block;
+            margin-left: -1px;
+            padding: 0 0 0 16px;
+            border-left: 2px solid transparent;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.2s, border-color 0.2s;
+        }
+        .toc a:hover { color: var(--text-primary); }
+        .toc a[aria-current="location"] { color: var(--text-primary); border-left-color: var(--accent); }
+        @media (min-width: 1100px) {
+            .toc details { background: none; border: 0; border-radius: 0; padding: 0; margin: 0; }
+            .toc summary { display: none; }
+            .toc .toc-title { display: block; }
+            .toc ol { margin-top: 0; }
+        }
+
+        /* ---- "In short" summary ---- */
+        .summary > * + * { margin-top: 16px; }
+        .summary ul { padding-left: 20px; }
+
+        /* ---- Code ---- */
+        .code-block .code-label { margin-bottom: 10px; }
+        .copy-code[data-state="copied"] { color: var(--accent); border-color: var(--accent); }
+
+
+        /* ---- Next steps, tags ---- */
+        .next {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .prose ul.next { padding-left: 0; }
+        .prose .next > li + li { margin-top: 0; }
+        .next li {
+            position: relative;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px 24px;
+            font-size: 0.9rem;
+            line-height: 1.55;
+            color: var(--text-secondary);
+            transition: border-color 0.2s;
+        }
+        .next li:hover { border-color: var(--text-secondary); }
+        .prose .next a {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+        .prose .next a::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+        .prose .next a:hover { color: var(--accent); }
+        .prose .next a:focus-visible { outline: none; }
+        .prose .next a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        .post-foot {
+            margin-top: 60px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+            max-width: 960px;
+        }
+
+        @media (max-width: 768px) {
+            .post-head { padding: 50px 0 32px; }
+            .code-block { padding: 20px 16px; }
+            .code-block .copy-code { top: 12px; right: 12px; }
+        }
+    </style>
+</head>
+
+<body>
+    <a href="#main" class="skip-link">Skip to content</a>
+    <!-- blog:header:start current=/blog/ -->
+    <header>
+        <div class="container">
+            <a href="/" class="logo">AutoRubric</a>
+            <nav>
+                <a href="/blog/" aria-current="page">Blog</a>
+                <a href="/docs/">Docs</a>
+                <a href="/docs/cookbook/">Cookbook</a>
+                <a href="/research/">Research</a>
+                <a href="https://github.com/delip/autorubric">GitHub</a>
+                <a href="https://pypi.org/project/autorubric/">PyPI</a>
+            </nav>
+        </div>
+    </header>
+    <!-- blog:header:end -->
+
+    <main id="main">
+        <article class="container post-layout">
+            <header class="post-head">
+                <p class="eyebrow">
+                    <a href="/blog/tags/decision-models/">decision-models</a>
+                    <a href="/blog/tags/gemini/">gemini</a>
+                </p>
+                <h1>Grading text, images, audio, video and PDFs <span class="accent">with Gemini Decision 2</span></h1>
+                <p class="dek">Google released Gemini Decision 2 on December 15. Here is how to use it as an AutoRubric judge for text, images, audio, video and PDFs.</p>
+                <p class="post-meta">Delip Rao &middot; <time datetime="2026-12-16T09:30:00-05:00">December 16, 2026</time></p>
+            </header>
+
+            <nav class="toc" aria-labelledby="toc-title">
+                <details open>
+                    <summary>On this page</summary>
+                    <p class="toc-title" id="toc-title">On this page</p>
+                    <ol>
+                        <li><a href="#in-short">In short</a></li>
+                        <li><a href="#what-is-new-in-gemini-decision-2">What is new in Gemini Decision 2?</a></li>
+                        <li><a href="#how-do-i-make-it-a-judge">How do I make it a judge?</a></li>
+                        <li><a href="#grading-an-image">Grading an image</a></li>
+                        <li><a href="#grading-audio">Grading audio</a></li>
+                        <li><a href="#grading-a-video">Grading a video</a></li>
+                        <li><a href="#grading-a-pdf">Grading a PDF</a></li>
+                        <li><a href="#several-kinds-in-one-submission">Several kinds in one submission</a></li>
+                        <li><a href="#using-it-as-the-first-stage-of-a-cascade">Using it as the first stage of a cascade</a></li>
+                        <li><a href="#what-we-would-check-before-relying-on-it">What we would check before relying on it</a></li>
+                        <li><a href="#where-to-go-next">Where to go next</a></li>
+                    </ol>
+                </details>
+            </nav>
+
+            <div class="post-body prose">
+                <section class="summary callout" aria-labelledby="in-short">
+                    <h2 class="callout-title" id="in-short">In short</h2>
+                    <p>Google released <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">Gemini Decision 2</a> on December 15, 2026. It is the second model behind Gemini's <a href="https://aistudio.google.com/docs/decisions-api">Decisions API</a>, AutoRubric 1.8.1 adds it to its <a href="https://github.com/delip/autorubric/blob/main/src/autorubric/data/decision_models.json">list of decision models</a>, so it works as a judge with nothing but its name.</p>
+                    <ul>
+                        <li><strong>What it is.</strong> A decision model that <a href="https://aistudio.google.com/docs/models/gemini-decision-2">answers up to 1,000 typed questions</a> about one input in a single pass and returns a probability for every answer. It writes no text.</li>
+                        <li><strong>What it takes.</strong> <a href="https://aistudio.google.com/docs/models/gemini-decision-2">Text, images, audio, video and PDFs</a>, natively.</li>
+                        <li><strong>How to use it.</strong> Install AutoRubric 1.8.1 or later and name the judge's model <code>gemini/gemini-decision-2</code>. Text and every kind of media need no other setting.</li>
+                    </ul>
+                </section>
+
+                <p>We are excited about this release. Rubric grading is the kind of task a decision model is built for, and Decision 1 already <a href="https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/#which-judges-take-audio-video-and-pdfs">took audio, video and PDFs</a>. If Decision 2's gains on <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">Google's benchmarks</a> and <a href="https://artificialanalysis.ai/decision-models/gemini-decision-2">Artificial Analysis's</a> carry over to rubrics, a judge that reads a whole rubric against a recording <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">in under a fifth of a second</a> gets more accurate <a href="https://aistudio.google.com/docs/models/gemini-decision-2#pricing">at no extra cost</a>. We have not yet measured how well Gemini Decision 2 agrees with human labels on our own datasets, so the numbers below are Google's and Artificial Analysis's.</p>
+
+                <h2 id="what-is-new-in-gemini-decision-2">What is new in Gemini Decision 2?</h2>
+
+                <p>Gemini Decision 1 opened the Decisions API <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">in November</a>. According to <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">Google's announcement</a>, Decision 2 is more accurate and faster at the same price. It <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">answers a request in 120 to 170 ms</a> end to end and <a href="https://aistudio.google.com/docs/models/gemini-decision-2#pricing">costs $0.10 per million input tokens</a>, with no charge for output, since it produces none. Google <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">reports</a> that more than 30 billion decisions have gone through the Decisions API since November, and that teams at YouTube and Google Shopping use the API.</p>
+
+                <p>The independent measurement we know of comes from Artificial Analysis. On its <a href="https://artificialanalysis.ai/evaluations/artificial-analysis-decision-index">Decision Index</a>, which <a href="https://artificialanalysis.ai/methodology/decision-index">scores both accuracy and calibrated confidence</a>, <a href="https://artificialanalysis.ai/decision-models/gemini-decision-2">Gemini Decision 2 scores 79</a>, up from 66 for <a href="https://artificialanalysis.ai/decision-models/gemini-decision-1">Gemini Decision 1</a>. <a href="https://artificialanalysis.ai/decision-models/gemini-decision-2">Its page there</a> also notes that it costs more per task on the index than the median decision model, although its price per token is low.</p>
+
+                <p>Three changes matter for a rubric judge. The <a href="https://aistudio.google.com/docs/models/gemini-decision-2">model page</a> and the <a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">Decisions API guide</a> describe them.</p>
+
+                <ul>
+                    <li>A yes-or-no probability can now <a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">take any value from 0 to 1</a>. Decision 1 kept it between 0.01 and 0.99.</li>
+                    <li>The model reports a new, <a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">spread-aware confidence</a> for rubric scores. AutoRubric <a href="https://autorubric.org/docs/cookbook/decision-models/#confidence">computes each vote's confidence</a> from the probabilities, the same way for every provider, so this changes nothing in AutoRubric's own confidence.</li>
+                    <li>The probabilities themselves differ from Decision 1's. A threshold tuned on Decision 1, such as a cascade's escalation threshold, should be tuned again. Google's <a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">migration notes</a> say the same for any thresholded logic.</li>
+                </ul>
+
+                <h2 id="how-do-i-make-it-a-judge">How do I make it a judge?</h2>
+
+                <p>Install AutoRubric 1.8.1 or later and set <code>GEMINI_API_KEY</code> (AutoRubric <a href="https://autorubric.org/docs/cookbook/decision-models/#gemini">falls back to</a> <code>GOOGLE_API_KEY</code>). Google's <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">announcement</a> tells existing users to update the model name, so that is the only change:</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="kn">from</span><span class="w"> </span><span class="nn">autorubric</span><span class="w"> </span><span class="kn">import</span> <span class="n">DecisionModelConfig</span><span class="p">,</span> <span class="n">Rubric</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">autorubric.graders</span><span class="w"> </span><span class="kn">import</span> <span class="n">CriterionGrader</span>
+
+<span class="n">rubric</span> <span class="o">=</span> <span class="n">Rubric</span><span class="o">.</span><span class="n">from_dict</span><span class="p">([</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;thesis&quot;</span><span class="p">,</span> <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="mf">10.0</span><span class="p">,</span> <span class="s2">&quot;requirement&quot;</span><span class="p">:</span> <span class="s2">&quot;The essay states a clear thesis&quot;</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;evidence&quot;</span><span class="p">,</span> <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="mf">10.0</span><span class="p">,</span> <span class="s2">&quot;requirement&quot;</span><span class="p">:</span> <span class="s2">&quot;The essay cites a study&quot;</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;insult&quot;</span><span class="p">,</span> <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mf">5.0</span><span class="p">,</span> <span class="s2">&quot;requirement&quot;</span><span class="p">:</span> <span class="s2">&quot;The essay insults the reader&quot;</span><span class="p">},</span>
+<span class="p">])</span>
+
+<span class="n">judge</span> <span class="o">=</span> <span class="n">DecisionModelConfig</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">&quot;gemini/gemini-decision-2&quot;</span><span class="p">)</span>
+<span class="n">grader</span> <span class="o">=</span> <span class="n">CriterionGrader</span><span class="p">(</span><span class="n">judge_model_config</span><span class="o">=</span><span class="n">judge</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">rubric</span><span class="o">.</span><span class="n">grade</span><span class="p">(</span><span class="n">to_grade</span><span class="o">=</span><span class="n">essay</span><span class="p">,</span> <span class="n">grader</span><span class="o">=</span><span class="n">grader</span><span class="p">)</span></code></pre></div>
+
+                <p>The whole rubric goes to the model in one request. Each criterion's vote carries the model's probabilities and a confidence, and <code>result.score</code> is the weighted score as for any other judge.</p>
+
+                <p>Before it sends an image, an audio clip, a video or a PDF, AutoRubric checks that the judge accepts that kind. Its <a href="https://github.com/delip/autorubric/blob/main/src/autorubric/data/decision_models.json">list of decision models</a> gives Gemini Decision 2 the same capabilities as Decision 1 (images, audio, video and PDFs), so this <code>judge</code> grades all of them without further setup. On AutoRubric 1.8.0, which predates the model, the same check refuses media with a <code>ValueError</code> until you <a href="https://autorubric.org/docs/cookbook/decision-models/#models-the-registry-does-not-list">declare the model's capabilities</a> yourself. Upgrading removes that step. The examples below use this <code>judge</code>.</p>
+
+                <h2 id="grading-an-image">Grading an image</h2>
+
+                <p>A submission is a list of strings and <code>Media</code> objects, in the order the judge should read them. Here a student's lab report includes the chart it describes.</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="kn">from</span><span class="w"> </span><span class="nn">autorubric</span><span class="w"> </span><span class="kn">import</span> <span class="n">Media</span>
+
+<span class="n">rubric</span> <span class="o">=</span> <span class="n">Rubric</span><span class="o">.</span><span class="n">from_dict</span><span class="p">([</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;axes&quot;</span><span class="p">,</span> <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="mf">5.0</span><span class="p">,</span> <span class="s2">&quot;requirement&quot;</span><span class="p">:</span> <span class="s2">&quot;Both axes of the chart are labelled with units&quot;</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;trend&quot;</span><span class="p">,</span> <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="mf">10.0</span><span class="p">,</span>
+     <span class="s2">&quot;requirement&quot;</span><span class="p">:</span> <span class="s2">&quot;The text describes the trend that the chart shows&quot;</span><span class="p">},</span>
+<span class="p">])</span>
+
+<span class="n">report</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">&quot;Results. Reaction rate rose steadily with temperature up to 40 °C, then fell.</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span>
+    <span class="n">Media</span><span class="p">(</span><span class="s2">&quot;reports/alice/rate_vs_temperature.png&quot;</span><span class="p">),</span>
+<span class="p">]</span>
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">rubric</span><span class="o">.</span><span class="n">grade</span><span class="p">(</span><span class="n">to_grade</span><span class="o">=</span><span class="n">report</span><span class="p">,</span> <span class="n">grader</span><span class="o">=</span><span class="n">CriterionGrader</span><span class="p">(</span><span class="n">judge_model_config</span><span class="o">=</span><span class="n">judge</span><span class="p">))</span></code></pre></div>
+
+                <p>AutoRubric <a href="https://autorubric.org/docs/cookbook/image-inputs/#step-5-check-the-formats-your-judges-accept">sends images to Gemini as PNG or JPEG</a>, re-encoding a GIF, a WebP or a rotated photo first.</p>
+
+                <h2 id="grading-audio">Grading audio</h2>
+
+                <p>A language course records each learner's spoken answer. One criterion is a yes-or-no question, and the other is an ordinal scale. With <code>ordinal_framing="score"</code> the model rates the scale directly, and AutoRubric <a href="https://autorubric.org/docs/cookbook/decision-models/#framings">snaps the expected level</a> to the nearest option.</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="kn">from</span><span class="w"> </span><span class="nn">autorubric</span><span class="w"> </span><span class="kn">import</span> <span class="n">Criterion</span><span class="p">,</span> <span class="n">CriterionOption</span>
+
+<span class="n">rubric</span> <span class="o">=</span> <span class="n">Rubric</span><span class="p">([</span>
+    <span class="n">Criterion</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;spanish&quot;</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span> <span class="n">requirement</span><span class="o">=</span><span class="s2">&quot;The speaker answers in Spanish&quot;</span><span class="p">),</span>
+    <span class="n">Criterion</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;correct&quot;</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">requirement</span><span class="o">=</span><span class="s2">&quot;The answer names Lima as the capital of Peru&quot;</span><span class="p">),</span>
+    <span class="n">Criterion</span><span class="p">(</span>
+        <span class="n">name</span><span class="o">=</span><span class="s2">&quot;pronunciation&quot;</span><span class="p">,</span>
+        <span class="n">weight</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span>
+        <span class="n">requirement</span><span class="o">=</span><span class="s2">&quot;How clear is the speaker&#39;s pronunciation?&quot;</span><span class="p">,</span>
+        <span class="n">scale_type</span><span class="o">=</span><span class="s2">&quot;ordinal&quot;</span><span class="p">,</span>
+        <span class="n">options</span><span class="o">=</span><span class="p">[</span>
+            <span class="n">CriterionOption</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="s2">&quot;Hard to follow&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mf">0.0</span><span class="p">),</span>
+            <span class="n">CriterionOption</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="s2">&quot;Understandable with effort&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mf">0.5</span><span class="p">),</span>
+            <span class="n">CriterionOption</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="s2">&quot;Clear throughout&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mf">1.0</span><span class="p">),</span>
+        <span class="p">],</span>
+    <span class="p">),</span>
+<span class="p">])</span>
+
+<span class="n">scoring_judge</span> <span class="o">=</span> <span class="n">DecisionModelConfig</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">&quot;gemini/gemini-decision-2&quot;</span><span class="p">,</span>
+    <span class="n">ordinal_framing</span><span class="o">=</span><span class="s2">&quot;score&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">answer</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;Question: ¿Cuál es la capital de Perú? Spoken answer: &quot;</span><span class="p">,</span> <span class="n">Media</span><span class="p">(</span><span class="s2">&quot;answers/0042.mp3&quot;</span><span class="p">)]</span>
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">rubric</span><span class="o">.</span><span class="n">grade</span><span class="p">(</span><span class="n">to_grade</span><span class="o">=</span><span class="n">answer</span><span class="p">,</span> <span class="n">grader</span><span class="o">=</span><span class="n">CriterionGrader</span><span class="p">(</span><span class="n">judge_model_config</span><span class="o">=</span><span class="n">scoring_judge</span><span class="p">))</span></code></pre></div>
+
+                <p>An audio file is <a href="https://autorubric.org/docs/cookbook/media-inputs/#step-1-put-media-in-the-submission">identified by its extension</a>, here <code>.mp3</code>. Bytes in memory need their type, as in <code>Media(wav_bytes, media_type="audio/wav")</code>.</p>
+
+                <h2 id="grading-a-video">Grading a video</h2>
+
+                <p>Video lets a rubric ask about what someone did, not only what they wrote about it. This one checks a recorded lab procedure.</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="n">rubric</span> <span class="o">=</span> <span class="n">Rubric</span><span class="o">.</span><span class="n">from_dict</span><span class="p">([</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;goggles&quot;</span><span class="p">,</span> <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="mf">10.0</span><span class="p">,</span>
+     <span class="s2">&quot;requirement&quot;</span><span class="p">:</span> <span class="s2">&quot;The person puts on safety goggles before handling the acid&quot;</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;acid_to_water&quot;</span><span class="p">,</span> <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="mf">10.0</span><span class="p">,</span>
+     <span class="s2">&quot;requirement&quot;</span><span class="p">:</span> <span class="s2">&quot;Acid is poured into water, not water into acid&quot;</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;spill&quot;</span><span class="p">,</span> <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mf">10.0</span><span class="p">,</span> <span class="s2">&quot;requirement&quot;</span><span class="p">:</span> <span class="s2">&quot;Liquid is spilled on the bench&quot;</span><span class="p">},</span>
+<span class="p">])</span>
+
+<span class="n">video</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;Recording of the titration procedure: &quot;</span><span class="p">,</span> <span class="n">Media</span><span class="p">(</span><span class="s2">&quot;procedures/team_3.mp4&quot;</span><span class="p">)]</span>
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">rubric</span><span class="o">.</span><span class="n">grade</span><span class="p">(</span><span class="n">to_grade</span><span class="o">=</span><span class="n">video</span><span class="p">,</span> <span class="n">grader</span><span class="o">=</span><span class="n">CriterionGrader</span><span class="p">(</span><span class="n">judge_model_config</span><span class="o">=</span><span class="n">judge</span><span class="p">))</span></code></pre></div>
+
+                <h2 id="grading-a-pdf">Grading a PDF</h2>
+
+                <p>A PDF reaches the model as a document, so a rubric can ask about a whole grant proposal.</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="n">rubric</span> <span class="o">=</span> <span class="n">Rubric</span><span class="o">.</span><span class="n">from_dict</span><span class="p">([</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;budget&quot;</span><span class="p">,</span> <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="mf">5.0</span><span class="p">,</span> <span class="s2">&quot;requirement&quot;</span><span class="p">:</span> <span class="s2">&quot;The proposal includes an itemized budget&quot;</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;timeline&quot;</span><span class="p">,</span> <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="mf">5.0</span><span class="p">,</span> <span class="s2">&quot;requirement&quot;</span><span class="p">:</span> <span class="s2">&quot;The timeline ends within 24 months&quot;</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;risks&quot;</span><span class="p">,</span> <span class="s2">&quot;weight&quot;</span><span class="p">:</span> <span class="mf">10.0</span><span class="p">,</span>
+     <span class="s2">&quot;requirement&quot;</span><span class="p">:</span> <span class="s2">&quot;The proposal names at least one risk and how it would be handled&quot;</span><span class="p">},</span>
+<span class="p">])</span>
+
+<span class="n">proposal</span> <span class="o">=</span> <span class="n">Media</span><span class="p">(</span><span class="s2">&quot;proposals/2027-014.pdf&quot;</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">rubric</span><span class="o">.</span><span class="n">grade</span><span class="p">(</span><span class="n">to_grade</span><span class="o">=</span><span class="n">proposal</span><span class="p">,</span> <span class="n">grader</span><span class="o">=</span><span class="n">CriterionGrader</span><span class="p">(</span><span class="n">judge_model_config</span><span class="o">=</span><span class="n">judge</span><span class="p">))</span></code></pre></div>
+
+                <h2 id="several-kinds-in-one-submission">Several kinds in one submission</h2>
+
+                <p>One submission can mix kinds. A support team grades a call together with the screenshot the customer sent.</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="n">ticket</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">&quot;Customer&#39;s screenshot: &quot;</span><span class="p">,</span> <span class="n">Media</span><span class="p">(</span><span class="s2">&quot;tickets/8812/screenshot.png&quot;</span><span class="p">),</span>
+    <span class="s2">&quot; Recording of the call: &quot;</span><span class="p">,</span> <span class="n">Media</span><span class="p">(</span><span class="s2">&quot;tickets/8812/call.mp3&quot;</span><span class="p">),</span>
+<span class="p">]</span>
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">rubric</span><span class="o">.</span><span class="n">grade</span><span class="p">(</span><span class="n">to_grade</span><span class="o">=</span><span class="n">ticket</span><span class="p">,</span> <span class="n">grader</span><span class="o">=</span><span class="n">CriterionGrader</span><span class="p">(</span><span class="n">judge_model_config</span><span class="o">=</span><span class="n">judge</span><span class="p">))</span></code></pre></div>
+
+                <p>AutoRubric <a href="https://autorubric.org/docs/cookbook/decision-models/#endpoints-limits-and-retries">sends media to Gemini inside the request</a>. Google's <a href="https://aistudio.google.com/docs/decisions-api">limit for inline data</a> is 100 MB per request, or 50 MB for PDFs, so a longer video has to be shortened or split before grading. In a <a href="https://autorubric.org/docs/cookbook/media-inputs/#step-6-keep-media-in-a-dataset-file">dataset file</a>, write an audio clip, a video or a PDF as <code>{"media": "&lt;path&gt;"}</code> and an image as <code>{"image": "&lt;path&gt;"}</code>, and <code>evaluate</code> grades the whole dataset with the same judge.</p>
+
+                <h2 id="using-it-as-the-first-stage-of-a-cascade">Using it as the first stage of a cascade</h2>
+
+                <p>A decision model is fast and cheap, and its probabilities say when it is unsure. In a <a href="https://autorubric.org/docs/cookbook/decision-models/#the-confidence-cascade">confidence cascade</a>, Gemini Decision 2 grades every criterion first and passes the ones it is unsure of to an LLM judge. The LLM must accept the same media kinds, which <code>gemini/gemini-2.5-flash</code> <a href="https://autorubric.org/docs/cookbook/media-inputs/#step-5-know-which-judges-take-which-kinds">does</a>.</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="kn">from</span><span class="w"> </span><span class="nn">autorubric</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLMConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">autorubric.graders</span><span class="w"> </span><span class="kn">import</span> <span class="n">EscalationConfig</span>
+
+<span class="n">grader</span> <span class="o">=</span> <span class="n">CriterionGrader</span><span class="p">(</span>
+    <span class="n">judge_model_config</span><span class="o">=</span><span class="n">judge</span><span class="p">,</span>
+    <span class="n">escalation</span><span class="o">=</span><span class="n">EscalationConfig</span><span class="p">(</span>
+        <span class="n">judges</span><span class="o">=</span><span class="n">LLMConfig</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">&quot;gemini/gemini-2.5-flash&quot;</span><span class="p">),</span>
+        <span class="n">threshold</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
+    <span class="p">),</span>
+<span class="p">)</span></code></pre></div>
+
+                <p>If you ran a cascade on Decision 1, do not carry its threshold over. Decision 2's <a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">probabilities differ</a>, and a yes-or-no vote's confidence can now reach 1. <a href="https://autorubric.org/docs/cookbook/decision-models/#offline-calibration-and-replay"><code>calibrate_escalation</code></a> refits the threshold from one run of each judge on a labelled dataset (<code>calib</code> below), without any further API calls:</p>
+
+                <div class="code-block hl"><span class="code-label">Python</span><pre><code><span class="kn">from</span><span class="w"> </span><span class="nn">autorubric</span><span class="w"> </span><span class="kn">import</span> <span class="n">calibrate_escalation</span><span class="p">,</span> <span class="n">evaluate</span>
+
+<span class="n">dm_run</span> <span class="o">=</span> <span class="k">await</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">calib</span><span class="p">,</span> <span class="n">CriterionGrader</span><span class="p">(</span><span class="n">judge_model_config</span><span class="o">=</span><span class="n">judge</span><span class="p">))</span>
+<span class="n">llm_run</span> <span class="o">=</span> <span class="k">await</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">calib</span><span class="p">,</span> <span class="n">CriterionGrader</span><span class="p">(</span><span class="n">judge_model_config</span><span class="o">=</span><span class="n">LLMConfig</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">&quot;gemini/gemini-2.5-flash&quot;</span><span class="p">)))</span>
+<span class="n">best</span> <span class="o">=</span> <span class="n">calibrate_escalation</span><span class="p">(</span><span class="n">calib</span><span class="p">,</span> <span class="n">dm_run</span><span class="p">,</span> <span class="n">llm_run</span><span class="p">)</span><span class="o">.</span><span class="n">best</span><span class="p">(</span><span class="n">tolerance</span><span class="o">=</span><span class="mf">0.005</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">threshold</span><span class="p">,</span> <span class="n">best</span><span class="o">.</span><span class="n">escalation_rate</span><span class="p">)</span></code></pre></div>
+
+                <h2 id="what-we-would-check-before-relying-on-it">What we would check before relying on it</h2>
+
+                <p>Benchmark scores describe the benchmark's tasks, and a rubric is a task of its own. Before Gemini Decision 2 replaces a judge you trust, grade a few dozen labelled items with both and compare them with <a href="https://autorubric.org/docs/cookbook/judge-validation/"><code>compute_metrics</code></a>. Google's <a href="https://aistudio.google.com/docs/decisions-api#best-practices">best practices</a> for the API also say to treat input as untrusted, because user-supplied text can argue for its own classification. A submission can argue for its own grade the same way, with any judge, so test a rubric used for anything consequential against such submissions.</p>
+
+                <h2 id="where-to-go-next">Where to go next</h2>
+
+                <ul class="next wide">
+                    <li><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">Gemini Decision 2: A frontier decision model</a>, Google's announcement</li>
+                    <li><a href="https://aistudio.google.com/docs/models/gemini-decision-2">Gemini Decision 2 model page</a>, its limits and prices</li>
+                    <li><a href="https://aistudio.google.com/docs/decisions-api">Gemini Decisions API guide</a>, media formats, best practices and migration notes</li>
+                    <li><a href="https://artificialanalysis.ai/decision-models/gemini-decision-2">Gemini Decision 2 on Artificial Analysis</a>, its Decision Index score, speed and cost</li>
+                    <li><a href="https://autorubric.org/docs/cookbook/decision-models/">Decision-Model Judges</a>, providers, framings and the list of decision models</li>
+                    <li><a href="https://autorubric.org/docs/cookbook/media-inputs/">Grading Audio, Video and PDFs</a>, <code>Media</code> in submissions and dataset files</li>
+                    <li><a href="https://autorubric.org/docs/cookbook/cascade-grading/">Cheap First-Pass Grading with Jev and an LLM Fallback</a>, a cascade calibrated with <code>calibrate_escalation</code></li>
+                </ul>
+
+                <nav class="post-foot wide" aria-label="Tags">
+                    <ul class="tags">
+                        <li><a class="tag" href="/blog/tags/decision-models/">decision-models</a></li>
+                        <li><a class="tag" href="/blog/tags/gemini/">gemini</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </article>
+    </main>
+
+    <!-- blog:footer:start -->
+    <footer>
+        <div class="container">
+            <p>&copy; <span data-year>2026</span> Delip Rao. MIT License.</p>
+            <div class="footer-links">
+                <a href="https://github.com/delip/autorubric">GitHub</a>
+                <a href="https://pypi.org/project/autorubric/">PyPI</a>
+                <a href="/blog/">Blog</a>
+                <a href="/blog/feed.xml">Feed</a>
+                <a href="/docs/">Docs</a>
+            </div>
+        </div>
+    </footer>
+    <script>
+        document.querySelectorAll('[data-year]').forEach(function (el) {
+            el.textContent = new Date().getFullYear();
+        });
+    </script>
+    <!-- blog:footer:end -->
+
+    <script>
+        (function () {
+            // Copy buttons on code blocks. Without the Clipboard API (or without
+            // JavaScript) there is no button; the code is plain selectable text.
+            if (navigator.clipboard && window.isSecureContext) {
+                document.querySelectorAll('.code-block').forEach(function (block) {
+                    var code = block.querySelector('pre code');
+                    if (!code) return;
+                    var button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'copy-code';
+                    button.textContent = 'Copy';
+                    button.setAttribute('aria-label', 'Copy code');
+                    var status = document.createElement('span');
+                    status.className = 'sr-only';
+                    status.setAttribute('aria-live', 'polite');
+                    var timer;
+                    button.addEventListener('click', function () {
+                        navigator.clipboard.writeText(code.textContent.replace(/\n$/, '')).then(function () {
+                            button.textContent = 'Copied';
+                            button.dataset.state = 'copied';
+                            status.textContent = 'Copied';
+                            clearTimeout(timer);
+                            timer = setTimeout(function () {
+                                button.textContent = 'Copy';
+                                delete button.dataset.state;
+                                status.textContent = '';
+                            }, 2000);
+                        }, function () {
+                            button.textContent = 'Copy failed';
+                        });
+                    });
+                    block.appendChild(button);
+                    block.appendChild(status);
+                });
+            }
+
+            // Contents rail: open and pinned from 1100px, a closed disclosure below.
+            var details = document.querySelector('.toc details');
+            var wide = window.matchMedia('(min-width: 1100px)');
+            function syncRail() { if (details) details.open = wide.matches; }
+            syncRail();
+            if (wide.addEventListener) wide.addEventListener('change', syncRail);
+
+            // Mark the section being read in the rail.
+            var links = Array.prototype.slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+            var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+            var pending = false;
+            function markCurrent() {
+                pending = false;
+                var current = 0;
+                for (var i = 0; i < targets.length; i++) {
+                    if (targets[i] && targets[i].getBoundingClientRect().top <= 120) current = i;
+                }
+                links.forEach(function (a, i) {
+                    if (i === current) a.setAttribute('aria-current', 'location');
+                    else a.removeAttribute('aria-current');
+                });
+            }
+            window.addEventListener('scroll', function () {
+                if (!pending) { pending = true; window.requestAnimationFrame(markCurrent); }
+            }, { passive: true });
+            markCurrent();
+        })();
+    </script>
+</body>
+
+</html>
