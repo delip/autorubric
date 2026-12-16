@@ -12,7 +12,7 @@ find the example for their media kind by the rail. The page stays quiet: plain p
 base code blocks, question and task headings, link cards. The author asked for the
 "What is new" section to stop reading as a wall of text, so it carries one figure (the
 Decision Index chart, annotated with the jump from Decision 1 to Decision 2) and the
-facts that were listed in prose sit in three tables. A fourth table holds our own measurement of both Gemini decision models against human labels. No decorative element of its own.
+facts that were listed in prose sit in three tables. A figure holds our measurement of both Gemini decision models against human labels. No decorative element of its own.
 
 ## Layout
 
@@ -50,7 +50,7 @@ per `h2` in order, link text = heading text verbatim ("In short" first). Bordere
 current one `--text-primary` with a 2px gold left border on a 1px `--border` rule.
 
 **Heading ids.** `in-short`, `what-is-new-in-gemini-decision-2`,
-`how-does-it-do-on-our-own-labelled-data`, `how-do-i-make-it-a-judge`, `grading-an-image`, `grading-audio`, `grading-a-video`,
+`how-does-it-do-on-human-labelled-datasets`, `how-do-i-make-it-a-judge`, `grading-an-image`, `grading-audio`, `grading-a-video`,
 `grading-a-pdf`, `several-kinds-in-one-submission`,
 `using-it-as-the-first-stage-of-a-cascade`, `what-we-would-check-before-relying-on-it`,
 `where-to-go-next` (lowercase, punctuation dropped, spaces to dashes).
@@ -167,7 +167,7 @@ tags plus "Gemini Decision 2, gemini-decision-2, Gemini Decisions API, decision
 models, AutoRubric 1.8.1, audio, video, PDF, confidence cascade"; `article:section` =
 `decision-models`; one `article:tag` per tag. JSON-LD `@graph`: `BlogPosting`
 (`@id` …`#article`, `wordCount` = prose words of the resolved body with code fences
-and link URLs excluded (1781 at v1), `about` → the AutoRubric SoftwareApplication and a
+and link URLs excluded (1783 at v1), `about` → the AutoRubric SoftwareApplication and a
 SoftwareApplication "Gemini Decision 2" created by Google, `mentions` → Google and
 Artificial Analysis), `SoftwareApplication` AutoRubric (`@id`
 `https://autorubric.org/#software`, no version or release notes),
@@ -259,3 +259,6 @@ at device scale 1 (about 42 KB). Built from the 1.8.0 card with its badge remove
   around how strong Decision 1 already is; its table became the agreement figure (a
   dumbbell chart with the numbers in a `<details>` table), and the Gemini 3.8 Flash
   comparison is one sentence. The intro and "In short" bullet were reworded to match.
+- v1 (2026-12-16): the datasets are public and labelled by others, so the section is now
+  "How does it do on human-labelled datasets?" (id `how-does-it-do-on-human-labelled-datasets`)
+  and no sentence calls them our own.

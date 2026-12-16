@@ -19,9 +19,9 @@ Google released [Gemini Decision 2](https://blog.google/innovation-and-ai/models
 - **What it is:** A decision model that [answers up to 1,000 typed questions](https://aistudio.google.com/docs/models/gemini-decision-2) about one input in a single pass and returns a probability for every answer. It writes no text.
 - **What it takes:** [Text, images, audio, video and PDFs](https://aistudio.google.com/docs/models/gemini-decision-2), natively.
 - **How to use it:** Install AutoRubric {{ release }} or later and name the judge's model `gemini/gemini-decision-2`. Text and every kind of media need no other setting.
-- **How it did on our data:** It held Gemini Decision 1's strong level on seven of nine human-labelled datasets, gained on one and gave ground on one, and answered faster.
+- **How it did on human-labelled data:** It held Gemini Decision 1's strong level on seven of nine public human-labelled datasets, gained on one and gave ground on one, and answered faster.
 
-We are excited about this release. Rubric grading is the kind of task a decision model is built for, and Decision 1 already [took audio, video and PDFs]({{ site.url }}/blog/autorubric-1-8-0-decision-models-and-media/#which-judges-take-audio-video-and-pdfs). If Decision 2's gains on [Google's benchmarks](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) and [Artificial Analysis's](https://artificialanalysis.ai/decision-models/gemini-decision-2) carry over to rubrics, a judge that reads a whole rubric against a recording [in under a fifth of a second](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) gets more accurate [at no extra cost](https://aistudio.google.com/docs/models/gemini-decision-2#pricing). We also graded nine of our own human-labelled datasets with both Gemini decision models, and [report the results below](#how-does-it-do-on-our-own-labelled-data).
+We are excited about this release. Rubric grading is the kind of task a decision model is built for, and Decision 1 already [took audio, video and PDFs]({{ site.url }}/blog/autorubric-1-8-0-decision-models-and-media/#which-judges-take-audio-video-and-pdfs). If Decision 2's gains on [Google's benchmarks](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) and [Artificial Analysis's](https://artificialanalysis.ai/decision-models/gemini-decision-2) carry over to rubrics, a judge that reads a whole rubric against a recording [in under a fifth of a second](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) gets more accurate [at no extra cost](https://aistudio.google.com/docs/models/gemini-decision-2#pricing). We also graded nine public human-labelled datasets with both Gemini decision models, and [report the results below](#how-does-it-do-on-human-labelled-datasets).
 
 ## What is new in Gemini Decision 2?
 
@@ -47,9 +47,9 @@ Decision 2 also changes the answers a judge gets back, as Google's [model page](
 
 AutoRubric [computes each vote's confidence]({{ site.url }}/docs/cookbook/decision-models/#confidence) from the probabilities, the same way for every provider, so the new confidence fields change nothing in AutoRubric's own. The probabilities themselves do change. A threshold tuned on Decision 1, such as a cascade's escalation threshold, should be tuned again, as Google's [migration notes](https://aistudio.google.com/docs/decisions-api#calibration-migration) advise for any thresholded logic.
 
-## How does it do on our own labelled data?
+## How does it do on human-labelled datasets?
 
-We graded nine human-labelled datasets that we use to test rubric judges with both Gemini decision models, through AutoRubric {{ release }}. Each criterion went to both models word for word.
+We test rubric judges on nine public datasets with human labels, and we graded all nine with both Gemini decision models through AutoRubric {{ release }}. Each criterion went to both models word for word.
 
 <!-- design: figure, a dumbbell chart of agreement with human labels per dataset, Decision 1 to Decision 2; the paragraph below is its caption -->
 
