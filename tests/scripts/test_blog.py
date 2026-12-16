@@ -140,6 +140,11 @@ class TestFrontMatter:
             ({"tags": ["Metrics"]}, "'tags' must be"),
             ({"description": "x" * 161}, "161 characters"),
             ({"updated": "2025-12-31"}, "'updated' is earlier than 'date'"),
+            ({"date": "2026-01-01T09:00:00"}, "'date' must be a date .* UTC offset"),
+            (
+                {"date": "2026-01-01T09:00:00-05:00", "updated": "2026-01-01T08:00:00-05:00"},
+                "'updated' is earlier than 'date'",
+            ),
             ({"chrome": "custom"}, "'chrome' must be"),
             ({"draft": "maybe"}, "'draft' must be"),
             ({"tittle": "typo"}, "unknown key 'tittle'"),
@@ -151,6 +156,13 @@ class TestFrontMatter:
         (directory / "post.md").write_text(_front_matter("kappa", **overrides), encoding="utf-8")
         with pytest.raises(blog.BlogError, match=message):
             blog.load_post(directory, blog.load_site(site))
+
+    def test_a_date_may_carry_a_time_with_its_offset(self, site: Path) -> None:
+        directory = _add_post(site, "kappa", date="2026-12-16T21:30:00-05:00")
+        post = blog.load_post(directory, blog.load_site(site))
+        assert post.date.isoformat() == "2026-12-16T21:30:00-05:00"
+        assert blog.instant(post.date) == dt.datetime(2026, 12, 17, 2, 30, tzinfo=dt.UTC)
+        assert blog.human_date(post.date) == "December 16, 2026"  # the day as written
 
     def test_a_missing_key_is_named(self, site: Path) -> None:
         directory = site / "posts" / "kappa"
@@ -511,6 +523,31 @@ class TestBuild:
         )
         assert published == ["assets", "assets/figure.svg", "card.png", "index.html", "index.md"]
         assert (out / "blog" / "assets" / "base.css").is_file()
+
+    def test_posts_of_one_day_are_ordered_by_their_times(self, site: Path) -> None:
+        # Slugs alone would put "a-release" first; the times put it after "b-howto".
+        _add_post(site, "a-release", date="2026-12-16T09:00:00-05:00")
+        _add_post(site, "b-howto", date="2026-12-16T09:30:00-05:00")
+        _add_post(site, "c-day-only", date="2026-12-16")  # midnight UTC: before both
+        _add_post(site, "d-next-day", date="2026-12-17")
+        assert [post.slug for post in blog.load_posts(site)] == [
+            "d-next-day",
+            "b-howto",
+            "a-release",
+            "c-day-only",
+        ]
+
+    def test_a_feed_entry_carries_the_posts_time_in_utc(self, site: Path, tmp_path: Path) -> None:
+        _add_post(site, "kappa", date="2026-12-16T09:00:00-05:00")
+        out = tmp_path / "site"
+        blog.build(out, site)
+        feed = ET.fromstring((out / "blog" / "feed.xml").read_text(encoding="utf-8"))
+        entry = feed.find(f"{ATOM}entry")
+        assert entry is not None
+        assert entry.findtext(f"{ATOM}published") == "2026-12-16T14:00:00Z"
+        assert feed.findtext(f"{ATOM}updated") == "2026-12-16T14:00:00Z"
+        sitemap = (out / "blog" / "sitemap.xml").read_text(encoding="utf-8")
+        assert "<lastmod>2026-12-16T09:00:00-05:00</lastmod>" in sitemap
 
     def test_feed_sitemaps_robots_and_llms(self, site: Path, tmp_path: Path) -> None:
         _add_post(site, "older", date="2026-01-01")
