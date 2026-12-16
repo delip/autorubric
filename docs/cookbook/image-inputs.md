@@ -109,7 +109,7 @@ The length penalty counts words of text only, so an image adds nothing to it. Fe
 
 ### Step 3: Grade with a Decision Model
 
-A decision model answers the whole rubric in one request whatever `llm_calls` says. Jev accepts images from `jev-1.14.0` on, and so do the OpenAI Decisions API (backed by GPT-6-Luna), named `openai/gpt-6-luna`, `gemini/gemini-decision-1` and `openrouter/microsoft/microsoft-decision-1.1` (see [Providers](decision-models.md#providers)):
+A decision model answers the whole rubric in one request whatever `llm_calls` says. Jev accepts images from `jev-1.14.0` on, and so do the OpenAI Decisions API (backed by GPT-6-Luna), named `openai/gpt-6-luna`, `gemini/gemini-decision-1`, `gemini/gemini-decision-2` and `openrouter/microsoft/microsoft-decision-1.1` (see [Providers](decision-models.md#providers)):
 
 ```python
 from autorubric import DecisionModelConfig, decision_model_capabilities
@@ -190,7 +190,7 @@ Loading opens no image, so a dataset whose figures are missing still loads, and 
 | LLM judges | The image's own format | Sends the original bytes as a `data:` URL, never converted or resized, and only to a model LiteLLM lists or you declare (`LLMConfig(images=True)`) as accepting images. The provider's limits on formats, size and number of images apply. |
 | Jev (`jev-1.14.0`, `jev-latest`) | PNG and JPEG only | Fits every image: converts GIF, WebP and other unsupported encodings, scales, and pads with white. |
 | Microsoft Decision 1.1 (`openrouter/microsoft/microsoft-decision-1.1`) | PNG and JPEG only | Fits every image as for Jev, into sides of 280 to 1568 pixels. |
-| OpenAI Decisions API (backed by GPT-6-Luna), `openai/gpt-6-luna`; `gemini/gemini-decision-1` | PNG and JPEG | Re-encodes an image where Jev's rules would (GIF, WebP, an animation, an EXIF rotation, a progressive JPEG) but never scales or pads it, since no side or size limit is enforced. |
+| OpenAI Decisions API (backed by GPT-6-Luna), `openai/gpt-6-luna`; `gemini/gemini-decision-1`; `gemini/gemini-decision-2` | PNG and JPEG | Re-encodes an image where Jev's rules would (GIF, WebP, an animation, an EXIF rotation, a progressive JPEG) but never scales or pads it, since no side or size limit is enforced. |
 
 PNG and JPEG are the safe choice for every judge. GIF and WebP are not accepted by every provider or model: some take only still GIFs, some do not list GIF at all, and a local model may read neither. A provider that refuses an image usually answers with a bad-request error, and the criterion then abstains (`CANNOT_ASSESS`) with the error on its report. If that happens, convert those images to PNG before grading:
 

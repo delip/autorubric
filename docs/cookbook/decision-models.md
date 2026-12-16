@@ -74,7 +74,7 @@ The prefix of `model` says whose API the judge calls, as it does for an LLM judg
 |---|---|---|---|
 | no prefix, or `typesafe/` | `jev-latest` | `TYPESAFE_API_KEY` | text, images |
 | `openai/` | `openai/gpt-6-luna` | `OPENAI_API_KEY` | text, images |
-| `gemini/` | `gemini/gemini-decision-1` | `GEMINI_API_KEY`, else `GOOGLE_API_KEY` | text, images, audio, video, PDF |
+| `gemini/` | `gemini/gemini-decision-1`, `gemini/gemini-decision-2` | `GEMINI_API_KEY`, else `GOOGLE_API_KEY` | text, images, audio, video, PDF |
 | `openrouter/` | `openrouter/microsoft/microsoft-decision-1.1` | `OPENROUTER_API_KEY` | text, images |
 | `systemone/`, with `api_base` | `systemone/LiquidAI/d1-omni-600M` | none; `api_key` is optional | what `capabilities` declares |
 | any id, with `backend=` | `LiquidAI/d1-omni-600M` | none | what `capabilities` declares |
@@ -117,7 +117,7 @@ Requests go to `https://api.openai.com/v1/decisions`, or to `OPENAI_BASE_URL` wh
 gemini = DecisionModelConfig(model="gemini/gemini-decision-1")  # reads GEMINI_API_KEY
 ```
 
-`GOOGLE_API_KEY` is read when `GEMINI_API_KEY` is not set. `gemini-decision-1` is the one decision model here that takes audio, video and PDFs as well as images (see [Grading Audio, Video and PDFs](media-inputs.md)).
+`GOOGLE_API_KEY` is read when `GEMINI_API_KEY` is not set. `gemini-decision-1` and `gemini-decision-2` are the decision models here that take audio, video and PDFs as well as images. `gemini-decision-2`, released on 2026-12-15, takes the same requests as `gemini-decision-1`; its probabilities differ, so re-tune any threshold set on `gemini-decision-1` (see [Grading Audio, Video and PDFs](media-inputs.md)).
 
 #### OpenRouter
 
@@ -159,7 +159,7 @@ served = DecisionModelConfig(
 
 #### Models the registry does not list
 
-AutoRubric's decision-model registry says what each listed model accepts beyond text. It lists the Jev models, the OpenAI Decisions API (backed by GPT-6-Luna), named `openai/gpt-6-luna`, `gemini/gemini-decision-1` and `openrouter/microsoft/microsoft-decision-1.1`. Any other model, an open model in particular, grades text without further setup, and raises `ValueError` for content that holds images or other media until you declare what it takes with `capabilities=`, such as `capabilities={"provider": "liquid", "images": True, "audio": True}`. [Declaring a model's capabilities](../api/decision-models.md#declaring-a-models-capabilities) gives the entry's format.
+AutoRubric's decision-model registry says what each listed model accepts beyond text. It lists the Jev models, the OpenAI Decisions API (backed by GPT-6-Luna), named `openai/gpt-6-luna`, `gemini/gemini-decision-1`, `gemini/gemini-decision-2` and `openrouter/microsoft/microsoft-decision-1.1`. Any other model, an open model in particular, grades text without further setup, and raises `ValueError` for content that holds images or other media until you declare what it takes with `capabilities=`, such as `capabilities={"provider": "liquid", "images": True, "audio": True}`. [Declaring a model's capabilities](../api/decision-models.md#declaring-a-models-capabilities) gives the entry's format.
 
 `examples/decision_model_providers.py` in the repository grades one small rubric with each of OpenAI, Gemini and OpenRouter that has a key set, and prints the verdicts, usage and cost.
 
