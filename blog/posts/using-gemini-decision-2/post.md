@@ -16,9 +16,9 @@ variables:
 
 Google released [Gemini Decision 2](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) on December 15, 2026. It is the second model behind Gemini's [Decisions API](https://aistudio.google.com/docs/decisions-api), AutoRubric {{ release }} adds it to its [list of decision models](https://github.com/delip/autorubric/blob/main/src/autorubric/data/decision_models.json), so it works as a judge with nothing but its name.
 
-- **What it is.** A decision model that [answers up to 1,000 typed questions](https://aistudio.google.com/docs/models/gemini-decision-2) about one input in a single pass and returns a probability for every answer. It writes no text.
-- **What it takes.** [Text, images, audio, video and PDFs](https://aistudio.google.com/docs/models/gemini-decision-2), natively.
-- **How to use it.** Install AutoRubric {{ release }} or later and name the judge's model `gemini/gemini-decision-2`. Text and every kind of media need no other setting.
+- **What it is:** A decision model that [answers up to 1,000 typed questions](https://aistudio.google.com/docs/models/gemini-decision-2) about one input in a single pass and returns a probability for every answer. It writes no text.
+- **What it takes:** [Text, images, audio, video and PDFs](https://aistudio.google.com/docs/models/gemini-decision-2), natively.
+- **How to use it:** Install AutoRubric {{ release }} or later and name the judge's model `gemini/gemini-decision-2`. Text and every kind of media need no other setting.
 
 We are excited about this release. Rubric grading is the kind of task a decision model is built for, and Decision 1 already [took audio, video and PDFs]({{ site.url }}/blog/autorubric-1-8-0-decision-models-and-media/#which-judges-take-audio-video-and-pdfs). If Decision 2's gains on [Google's benchmarks](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) and [Artificial Analysis's](https://artificialanalysis.ai/decision-models/gemini-decision-2) carry over to rubrics, a judge that reads a whole rubric against a recording [in under a fifth of a second](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) gets more accurate [at no extra cost](https://aistudio.google.com/docs/models/gemini-decision-2#pricing). We have not yet measured how well Gemini Decision 2 agrees with human labels on our own datasets, so the numbers below are Google's and Artificial Analysis's.
 
