@@ -155,6 +155,7 @@ class TestShippedRegistry:
             "jev-latest",
             "openai/gpt-6-luna",
             "gemini/gemini-decision-1",
+            "gemini/gemini-decision-2",
             "openrouter/microsoft/microsoft-decision-1.1",
         }
         for entry in registry.values():

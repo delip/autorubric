@@ -18,7 +18,7 @@ A Python library for evaluating text outputs against weighted criteria using AI 
 
 AutoRubric provides a structured, research-backed approach to evaluating LLM outputs using rubric-based grading with AI judges. Instead of relying on vague quality assessments, AutoRubric enables you to define explicit, weighted criteria and receive detailed per-criterion verdicts.
 
-Judges come in two kinds. [LLM judges](cookbook/llm-judges.md) take one criterion per call by default and explain each verdict — or, with `llm_calls="per_item"`, the whole rubric in one call. [Decision models](cookbook/decision-models.md), such as TypeSafe's Jev, the OpenAI Decisions API (backed by GPT-6-Luna) and Gemini's `gemini-decision-1`, always grade a whole rubric in one request and return probabilities instead of explanations. Use either alone, mix them in an ensemble, or let a decision model take the first pass and hand its uncertain criteria to an LLM.
+Judges come in two kinds. [LLM judges](cookbook/llm-judges.md) take one criterion per call by default and explain each verdict — or, with `llm_calls="per_item"`, the whole rubric in one call. [Decision models](cookbook/decision-models.md), such as TypeSafe's Jev, the OpenAI Decisions API (backed by GPT-6-Luna) and Gemini's `gemini-decision-1` and `gemini-decision-2`, always grade a whole rubric in one request and return probabilities instead of explanations. Use either alone, mix them in an ensemble, or let a decision model take the first pass and hand its uncertain criteria to an LLM.
 
 ### Key Features
 

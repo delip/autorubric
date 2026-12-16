@@ -285,9 +285,12 @@ class TestCapabilities:
     def test_the_packaged_entries(self) -> None:
         from autorubric import decision_model_capabilities as capabilities
 
-        gemini = capabilities("gemini/gemini-decision-1")
-        assert gemini is not None
-        assert all(gemini[flag] for flag in ("images", "audio", "video", "pdf"))
+        for model in ("gemini/gemini-decision-1", "gemini/gemini-decision-2"):
+            gemini = capabilities(model)
+            assert gemini is not None
+            assert gemini["provider"] == "gemini"
+            assert all(gemini[flag] for flag in ("images", "audio", "video", "pdf"))
+            assert gemini["image_formats"] == ("png", "jpeg")
         openai = capabilities("openai/gpt-6-luna")
         assert openai is not None and openai["images"] and not openai.get("audio", False)
         microsoft = capabilities("openrouter/microsoft/microsoft-decision-1.1")

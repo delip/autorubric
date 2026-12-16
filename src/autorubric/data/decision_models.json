@@ -37,6 +37,15 @@
     "image_formats": ["png", "jpeg"],
     "notes": "Gemini's Decisions API. Media are sent inline, so a request's media together must stay within the API's inline request limit; larger files need the Files API, which autorubric does not use."
   },
+  "gemini/gemini-decision-2": {
+    "provider": "gemini",
+    "images": true,
+    "audio": true,
+    "video": true,
+    "pdf": true,
+    "image_formats": ["png", "jpeg"],
+    "notes": "Gemini's Decisions API (released 2026-12-15; same request and answer shape as gemini-decision-1). Media are sent inline: Google's limit is 100 MB per request, 50 MB for PDFs. Larger files need the Files API, which autorubric does not use."
+  },
   "openrouter/microsoft/microsoft-decision-1.1": {
     "provider": "openrouter",
     "images": true,

@@ -23,7 +23,7 @@ import litellm
 import PIL.Image as pil_image
 import pytest
 
-from autorubric import DecisionModelConfig, Image, LLMConfig, Rubric
+from autorubric import DecisionModelConfig, Image, LLMConfig, Media, Rubric
 from autorubric import decision_providers as providers
 from autorubric.decision import (
     DecisionModelClient,
@@ -637,6 +637,20 @@ class TestOpenAIRequests:
 
 
 class TestGeminiRequests:
+    def test_gemini_decision_2_is_sent_media_without_declared_capabilities(
+        self, endpoint: Endpoint
+    ) -> None:
+        clip = Media(b"ID3 not really an mp3", media_type="audio/mpeg")
+        config = DecisionModelConfig(model="gemini/gemini-decision-2")
+        grade(CriterionGrader(judge_model_config=config), ["Spoken answer: ", clip])
+        body = endpoint.body()
+        assert body["model"] == "gemini-decision-2"
+        assert body["input"][2] == {
+            "type": "audio",
+            "data": base64.b64encode(b"ID3 not really an mp3").decode(),
+            "mime_type": "audio/mpeg",
+        }
+
     def test_the_input_is_the_state_as_json_text_and_questions_are_a_map(
         self, endpoint: Endpoint
     ) -> None:

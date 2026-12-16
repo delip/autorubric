@@ -56,6 +56,32 @@ SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 MAX_DESCRIPTION = 160
 CARD_SIZE = (1200, 630)
 
+# A post's date: a day (YYYY-MM-DD) or a moment with its UTC offset
+# (YYYY-MM-DDTHH:MM:SS+HH:MM), which orders posts published on the same day.
+DATE_FORMS = (
+    "a date written YYYY-MM-DD, or a date and time with its UTC offset (YYYY-MM-DDTHH:MM:SS-05:00)"
+)
+
+
+def is_post_date(value: Any) -> bool:
+    """Whether ``value`` is a day, or a datetime that knows its UTC offset."""
+    if isinstance(value, dt.datetime):
+        return value.utcoffset() is not None
+    return isinstance(value, dt.date)
+
+
+def instant(value: dt.date) -> dt.datetime:
+    """The moment a post date names, in UTC; a day alone is its midnight UTC."""
+    if isinstance(value, dt.datetime):
+        return value.astimezone(dt.UTC)
+    return dt.datetime(value.year, value.month, value.day, tzinfo=dt.UTC)
+
+
+def calendar_day(value: dt.date) -> dt.date:
+    """The day a post date falls on, as written (in its own UTC offset)."""
+    return value.date() if isinstance(value, dt.datetime) else value
+
+
 # Files in a post directory that are sources, not part of the served page.
 UNPUBLISHED = ("post.md", "design.md", "card.html", "src")
 
@@ -110,6 +136,7 @@ class Post:
 
     @property
     def date(self) -> dt.date:
+        """The publication date: a ``dt.date``, or an aware ``dt.datetime`` when a time is given."""
         return self.meta["date"]
 
     @property
@@ -207,9 +234,6 @@ def front_matter_problems(meta: dict[str, Any], directory_name: str) -> list[str
     def is_text(value: Any) -> bool:
         return isinstance(value, str) and bool(value.strip())
 
-    def is_date(value: Any) -> bool:
-        return isinstance(value, dt.date) and not isinstance(value, dt.datetime)
-
     slug = meta.get("slug")
     check("title", is_text(meta.get("title")), "a non-empty string")
     check(
@@ -217,12 +241,12 @@ def front_matter_problems(meta: dict[str, Any], directory_name: str) -> list[str
     )
     if isinstance(slug, str) and slug != directory_name:
         problems.append(f"'slug' is '{slug}' but the post directory is '{directory_name}'")
-    check("date", is_date(meta.get("date")), "a date written YYYY-MM-DD")
-    check("updated", is_date(meta.get("updated")), "a date written YYYY-MM-DD")
+    check("date", is_post_date(meta.get("date")), DATE_FORMS)
+    check("updated", is_post_date(meta.get("updated")), DATE_FORMS)
     if (
-        is_date(meta.get("date"))
-        and is_date(meta.get("updated"))
-        and meta["updated"] < meta["date"]
+        is_post_date(meta.get("date"))
+        and is_post_date(meta.get("updated"))
+        and instant(meta["updated"]) < instant(meta["date"])
     ):
         problems.append("'updated' is earlier than 'date'")
     version = meta.get("version")
@@ -307,7 +331,7 @@ def load_posts(blog_dir: Path = BLOG_DIR, *, drafts: bool = True) -> list[Post]:
     posts = [load_post(d, site) for d in directories if (d / "post.md").is_file()]
     if not drafts:
         posts = [post for post in posts if not post.draft]
-    return sorted(posts, key=lambda post: (-post.date.toordinal(), post.slug))
+    return sorted(posts, key=lambda post: (-instant(post.date).timestamp(), post.slug))
 
 
 # ----------------------------------------------------------------------- variables
@@ -687,6 +711,7 @@ def check(blog_dir: Path = BLOG_DIR, repo: Path = REPO) -> list[str]:
 
 
 def human_date(date: dt.date) -> str:
+    date = calendar_day(date)
     return f"{date:%B} {date.day}, {date.year}"
 
 
@@ -854,7 +879,7 @@ def atom_feed(site: dict[str, Any], posts: list[Post]) -> str:
         return child
 
     def timestamp(date: dt.date) -> str:
-        return f"{date.isoformat()}T00:00:00Z"
+        return f"{instant(date):%Y-%m-%dT%H:%M:%SZ}"
 
     feed = ET.Element(f"{{{atom}}}feed")
     element(feed, "title", site["title"])
@@ -864,7 +889,7 @@ def atom_feed(site: dict[str, Any], posts: list[Post]) -> str:
     element(
         feed, "link", href=site["url"] + "/blog/feed.xml", rel="self", type="application/atom+xml"
     )
-    newest = max((post.updated for post in posts), default=dt.date(1970, 1, 1))
+    newest = max((post.updated for post in posts), key=instant, default=dt.date(1970, 1, 1))
     element(feed, "updated", timestamp(newest))
     element(element(feed, "author"), "name", site.get("author", "AutoRubric"))
     for post in posts:
@@ -989,7 +1014,7 @@ def build(
         )
 
     (blog_out / "feed.xml").write_text(atom_feed(site, posts), encoding="utf-8")
-    newest = max((post.updated for post in posts), default=None)
+    newest = max((post.updated for post in posts), key=instant, default=None)
     blog_urls: list[tuple[str, dt.date | None]] = [(site["url"] + path, newest) for path in paths]
     blog_urls += [(post.url, post.updated) for post in posts]
     (blog_out / "sitemap.xml").write_text(sitemap(blog_urls), encoding="utf-8")

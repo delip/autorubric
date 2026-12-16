@@ -210,7 +210,7 @@ The result must be a mapping that JSON can hold, since the response cache stores
 
 ### Step 6: Declare the Media the Model Takes
 
-AutoRubric's decision-model registry says what each listed model accepts beyond text. It lists the Jev models, the OpenAI Decisions API (backed by GPT-6-Luna), named `openai/gpt-6-luna`, `gemini/gemini-decision-1` and `openrouter/microsoft/microsoft-decision-1.1`. Any other model, an open model in particular, grades text without further setup, and raises `ValueError` for content that holds images or other media:
+AutoRubric's decision-model registry says what each listed model accepts beyond text. It lists the Jev models, the OpenAI Decisions API (backed by GPT-6-Luna), named `openai/gpt-6-luna`, `gemini/gemini-decision-1`, `gemini/gemini-decision-2` and `openrouter/microsoft/microsoft-decision-1.1`. Any other model, an open model in particular, grades text without further setup, and raises `ValueError` for content that holds images or other media:
 
 ```
 ValueError: Judge 'default' uses decision model 'LiquidAI/d1-omni-600M', which is not in

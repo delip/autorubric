@@ -51,7 +51,7 @@ As with an image, `Media(path)` reads nothing when it is made. The file is read 
 
 ### Step 2: Grade with a Decision Model That Takes Them
 
-`gemini/gemini-decision-1` takes images, audio, video and PDFs. It needs no extra, only `GEMINI_API_KEY` (or `GOOGLE_API_KEY`):
+`gemini/gemini-decision-1` takes images, audio, video and PDFs, and so does `gemini/gemini-decision-2`. It needs no extra, only `GEMINI_API_KEY` (or `GOOGLE_API_KEY`):
 
 ```python
 from autorubric import Criterion, DecisionModelConfig, Media, Rubric
@@ -154,7 +154,7 @@ Three limits are worth knowing before you choose a judge:
 
 | Judge | Images | Audio | Video | PDF |
 |-------|--------|-------|-------|-----|
-| `gemini/gemini-decision-1` | yes | yes | yes | yes |
+| `gemini/gemini-decision-1`, `gemini/gemini-decision-2` | yes | yes | yes | yes |
 | OpenAI Decisions API (backed by GPT-6-Luna), `openai/gpt-6-luna` | yes | no | no | no |
 | `openrouter/microsoft/microsoft-decision-1.1` | yes | no | no | no |
 | Jev (`jev-1.14.0`, `jev-latest`) | yes | no | no | no |
@@ -239,7 +239,7 @@ Media built from bytes have no path. `to_file` saves each beside the dataset fil
 
 - **`Media`** holds an image, an audio clip, a video or a PDF; `Image` is the same class under its earlier name
 - **The type** comes from `media_type` when given, else from an image's bytes, else from a fixed table of file extensions; bytes of audio, video or a PDF need `media_type`
-- **`gemini/gemini-decision-1`** takes all four kinds in one request, sent as their own bytes
+- **`gemini/gemini-decision-1`** and **`gemini/gemini-decision-2`** take all four kinds in one request, sent as their own bytes
 - **Usage by modality** is on `token_usage.input_tokens_by_modality`; Gemini counts PDF pages and video frames as image tokens
 - **LLM judges take the kinds their model takes**, as LiteLLM's model map lists or `LLMConfig(audio=..., video=..., pdf=...)` declares
 - **Files over 10 MB are uploaded** to OpenAI, Anthropic or Gemini and referred to by id; uploads expire and are not deleted by AutoRubric

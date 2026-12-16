@@ -188,7 +188,7 @@ When writing or editing code that uses AutoRubric:
 | Per-criterion explanations | Every LLM verdict includes the judge's reasoning                         |
 | 100+ LLM providers         | OpenAI, Anthropic, Google, Azure, Groq, Ollama, and more via LiteLLM     |
 | Ensemble judging           | Combine multiple judges, LLMs and decision models alike, with configurable aggregation strategies |
-| Decision-model judges      | One request per item with TypeSafe's Jev, the OpenAI Decisions API (backed by GPT-6-Luna), Gemini's `gemini-decision-1`, Microsoft Decision 1.1 through OpenRouter, or an open System One model run locally or served over HTTP, alone or as a cheap first pass with an LLM fallback |
+| Decision-model judges      | One request per item with TypeSafe's Jev, the OpenAI Decisions API (backed by GPT-6-Luna), Gemini's `gemini-decision-1` and `gemini-decision-2`, Microsoft Decision 1.1 through OpenRouter, or an open System One model run locally or served over HTTP, alone or as a cheap first pass with an LLM fallback |
 | Holistic rubric grading    | Grade an item's whole rubric in one LLM call instead of one per criterion (`llm_calls="per_item"`); offered for completeness, per-criterion grading is recommended |
 | Few-shot calibration       | Provide labeled examples to LLM judges to improve grading consistency    |
 | Multi-choice criteria      | Ordinal and nominal scales beyond binary met/unmet verdicts              |

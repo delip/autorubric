@@ -44,7 +44,7 @@ tell the agent or edit `design.md`, and have it render again.
 ---
 title: Why kappa and phi disagree          # the page's <h1>
 slug: kappa-vs-phi                         # the directory name and the URL
-date: 2026-11-10                           # first published
+date: 2026-11-10                           # first published; or 2026-11-10T09:00:00-05:00
 version: 1                                 # bump when the content changes
 description: One or two sentences, at most 160 characters.   # search and social snippet
 tags: [metrics, agreement]                 # lowercase-with-dashes; each gets /blog/tags/<tag>/
@@ -62,6 +62,12 @@ chrome: none                               # the post brings its own header and 
 ```
 
 Unknown keys are errors, so a typo does not pass silently.
+
+`date` (and `updated`) is a day, or a day and time with its UTC offset
+(`2026-12-16T09:30:00-05:00`). The index and the feed list posts by the moment they
+were published, newest first, a day alone counting as its midnight UTC, so give two
+posts of one day their times to set their order. A time needs its offset; without one
+the moment would be ambiguous. Pages show the day as written.
 
 ### In the body
 

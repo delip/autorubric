@@ -88,6 +88,7 @@ Any decision model grades text. Sending images, audio, video or PDFs needs a mod
 | `jev-latest` | yes | PNG, JPEG | 280 to 1568 | 16 MiB | 32 MiB | |
 | `openai/gpt-6-luna` | yes | PNG, JPEG | not enforced | not enforced | not enforced | |
 | `gemini/gemini-decision-1` | yes | PNG, JPEG | not enforced | not enforced | not enforced | audio, video, PDF |
+| `gemini/gemini-decision-2` | yes | PNG, JPEG | not enforced | not enforced | not enforced | audio, video, PDF |
 | `openrouter/microsoft/microsoft-decision-1.1` | yes | PNG, JPEG | 280 to 1568 | not enforced | not enforced | |
 
 A limit shown as "not enforced" is absent from the entry, because the API documents none. AutoRubric then does not check it, and the API's own limits still apply.
