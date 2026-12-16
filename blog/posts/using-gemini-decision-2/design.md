@@ -9,8 +9,10 @@ A how-to post about a third-party release, set in the shell of the 1.8.0 release
 (`autorubric-1-8-0-decision-models-and-media`) so the two read as a series. A reader
 should get the news and the one-line setup in the first screen ("In short" box), then
 find the example for their media kind by the rail. The page stays quiet: plain prose,
-base code blocks, question and task headings, link cards. No figures, no tables, no
-decorative element of its own.
+base code blocks, question and task headings, link cards. The author asked for the
+"What is new" section to stop reading as a wall of text, so it carries one figure (the
+Decision Index chart, annotated with the jump from Decision 1 to Decision 2) and the
+facts that were listed in prose sit in three tables. No decorative element of its own.
 
 ## Layout
 
@@ -24,9 +26,10 @@ Identical to the 1.8.0 post:
   head column 2 row 1, body column 2 row 2, rail column 1 spanning rows 1–2,
   `position: sticky; top: 24px; margin-top: 80px`.
 - `.post-body.prose { max-width: none; padding-bottom: 0 }`; direct children capped at
-  `var(--measure)` (700px); `.wide` and `.code-block` capped at 960px. `h2`/`h3`
+  `var(--measure)` (700px); `.wide`, `.code-block` and `.table-wrap` capped at 960px. `h2`/`h3`
   `scroll-margin-top: 24px`. `.post-layout` `padding-bottom: 80px`.
-- Breakpoints: 1100px (rail) and the shared 768px only.
+- Breakpoints: 1100px (rail), the shared 768px, and 599px for the chart's narrow
+  layout and wrapping tables.
 
 ## Components
 
@@ -67,7 +70,56 @@ Pygments spans (`HtmlFormatter(nowrap=True)`, trailing newline stripped). Label
 
 **Inline code.** Exactly the spans `post.md` sets in backticks.
 
-**Lists.** The three-item list under "What is new" is a plain prose `<ul>`.
+**Decision Index figure** (directive; the paragraph after the directive is its
+caption). `<figure class="di-figure">` (`margin-top: 32px`) holding a
+`<div class="chart-frame">` (`--bg-secondary`, 1px `--border`, radius 12px, padding
+`16px 12px 8px`), the `<figcaption>`, and `<details class="chart-data">` with summary
+"The scores as a table" and a two-column `.table-wrap` table (Decision model, Decision
+Index `.num`) of the same 21 rows.
+
+- Data: Artificial Analysis Decision Index v2.1, the 21 decision models its chart showed
+  on 2026-12-16 (of 34), in its order: GLiDE v1.3 79, Gemini Decision 2 79, SubQ Snap
+  1.3 77, Drex Max v2 77, d1.3-ultra 76, Bison 31B 76, Solon 1.0 74, Decider v1.3 70,
+  d1.2 69, Microsoft-Decision-1.1 68, Elephant 9B 66, Nemotron 3.5 Decision 66, Jev
+  1.14 66, Gemini Decision 1 66, Decider Flash v1.3 64, Mercury Decide 62, Celeris-1.1
+  Decision 62, Drex 2.0 62, Clef 60, GPT-6 Luna (Decisions) 60, Clef-Omni 58. Drawn by
+  us as a static inline SVG from those numbers; no image is copied from the source.
+- Form: ranked horizontal bars from 0, domain 0–100, gridlines `--bg-tertiary`, ticks
+  and the axis title "Decision Index score" 11px `--text-secondary`. Bars 14px (12px
+  narrow) with 4px rounded data ends, squared at the baseline. Context bars `#484f58`
+  (`#6e7681` on hover); Gemini Decision 2 `#c98d0c`; Gemini Decision 1 `#3f8fe0`. Those
+  two are the site's gold and blue one step darker: `#f0b429` and `#79c0ff` fail the
+  dataviz validator's dark lightness band (OKLCH L 0.48–0.70) on `#161b22`; the
+  darker pair passes every check (CVD ΔE 26.0, normal 28.9, contrast ≥3:1). Names and
+  values of the two highlighted rows `--text-primary` 600; the rest `--text-secondary`.
+- Annotation: a dashed `--text-primary` line at 66 from Decision 1's bar up to Decision
+  2's bar; dotted leaders from both value labels to a bracket on the right joining the
+  two rows; beside it "+13 points" (16px/700 `--text-primary`) over "Decision 1 to 2"
+  (11.5px `--text-secondary`). Narrow layout: "+13" over "points".
+- Two SVGs, one shown by CSS: `.di-wide` (viewBox 720 wide, names right-aligned in a
+  190px column) above 599px; `.di-narrow` (viewBox 340 wide, each name 5px above its
+  bar, ticks every 25) at ≤599px. Each has `role="img"`, its own `<title>` and
+  `<desc>` (ids suffixed `-w`/`-n`); the hidden one is `display: none`.
+- Hover: each row is a `<g>` with a native `<title>` ("Name: score") and a transparent
+  hit rect the height of the row; hover lifts the row's text to `--text-primary`.
+
+**Tables.** Three, written as Markdown tables in `post.md`, each
+`<div class="table-wrap"><table>` with `<th scope="col">` headers and the first cell
+of each row a `<th scope="row">`. The wrap is a framed card: 1px `--border`, radius
+12px, `--bg-secondary`, `margin-top: 28px`; header row `--bg-tertiary`, 0.78rem
+uppercase, letter-spacing 0.04em; no rule under the last row; row hover a 5% gold
+wash. Links in cells take the cell's color with a dotted `--text-secondary` underline
+(gold on hover). Above 599px tables keep the 1.8.0 post's rules (min-width 560px,
+scrolling in the wrap); at ≤599px min-width 0, 0.84rem, cell padding `9px 10px`, so
+nothing scrolls at 375px.
+
+- Decision 1 vs Decision 2 (under "What is new"): the empty corner header is an sr-only
+  "Property". A table whose header names "Gemini Decision 2" gets `class="compare"`,
+  and that column's cells `class="new"`: header gold, cells `--text-primary` 600 on a
+  6% gold wash. The limits table (under "How do I make it a judge?") has that header
+  too and is lit the same way.
+- Examples (end of "How do I make it a judge?"): links to the five example sections by
+  their heading ids.
 
 **Where to go next.** `<ul class="next wide">`, seven cards, styled as in the 1.8.0
 post: grid `repeat(auto-fit, minmax(280px, 1fr))`, gap 20px; each `<li>`
@@ -87,13 +139,19 @@ tags plus "Gemini Decision 2, gemini-decision-2, Gemini Decisions API, decision
 models, AutoRubric 1.8.1, audio, video, PDF, confidence cascade"; `article:section` =
 `decision-models`; one `article:tag` per tag. JSON-LD `@graph`: `BlogPosting`
 (`@id` …`#article`, `wordCount` = prose words of the resolved body with code fences
-and link URLs excluded (1183 at v1), `about` → the AutoRubric SoftwareApplication and a
+and link URLs excluded (1460 at v1), `about` → the AutoRubric SoftwareApplication and a
 SoftwareApplication "Gemini Decision 2" created by Google, `mentions` → Google and
 Artificial Analysis), `SoftwareApplication` AutoRubric (`@id`
 `https://autorubric.org/#software`, no version or release notes),
 `BreadcrumbList`. No FAQPage node.
 
 **Interface text added** (not in `post.md`): "On this page" (summary and rail title);
+the chart's text alternatives (title "Artificial Analysis Decision Index v2.1, decision
+models"; description: bars highest first on 0–100, Decision 2 at 79 tied with GLiDE
+v1.3 for the top score shown, Decision 1 at 66, 13 points lower, lowest 58), its
+annotation ("+13 points", "Decision 1 to 2", "+13", "points"), axis title "Decision
+Index score", "The scores as a table" and its headers "Decision model" and "Decision
+Index"; the sr-only header "Property";
 code label "Python"; button text "Copy", "Copied", "Copy failed" and `aria-label`
 "Copy code"; `aria-label` "Tags". "In short" comes from the author's directive.
 
@@ -155,3 +213,9 @@ at device scale 1 (about 42 KB). Built from the 1.8.0 card with its badge remove
   the 1.8.1 release post's 09:00, so the index lists this post above it;
   `article:published_time`, `article:modified_time`, JSON-LD `datePublished`/`dateModified`
   and the `<time datetime>` carry the full value. No longer a draft.
+- v1 (2026-12-16): at the author's request ("a wall of text"), "What is new" is split
+  around an annotated Decision Index figure (data from Artificial Analysis), and three
+  tables replace prose: Decision 1 vs Decision 2, the request limits, and the examples.
+  The three-item list under "What is new" is gone (its facts are in the first table and
+  the paragraph after it). Tables restyled as framed cards; the 1.8.0 post's table rules
+  are kept rather than stripped.

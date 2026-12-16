@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Grading text, images, audio, video and PDFs with Gemini Decision 2 — AutoRubric Blog</title>
-    <meta name="autorubric:source" content="version=1; post=sha256:3b5f8180041572ddbafd3f9ec212306bdbc0d16535b516261a3b217df1580536; design=sha256:afe3aaddb50ed4a7c980d2862c2255af462d6e661af52fcabcfdd91c9d65ed19">
+    <meta name="autorubric:source" content="version=1; post=sha256:ab7aa9082a8b3077dbcd96325a8454e1e12616c6a387d8d6ffa158502eed1943; design=sha256:8eeda49aa48c0defb2ebb3e3a88168dda2ecdeaf8a9fe2445208355a3d044bf7">
     <meta name="description" content="Google released Gemini Decision 2 on December 15. Here is how to use it as an AutoRubric judge for text, images, audio, video and PDFs.">
     <meta name="author" content="Delip Rao">
     <meta name="keywords" content="decision-models, gemini, Gemini Decision 2, gemini-decision-2, Gemini Decisions API, decision models, AutoRubric 1.8.1, audio, video, PDF, confidence cascade">
@@ -74,7 +74,7 @@
         "confidence cascade"
       ],
       "articleSection": "decision-models",
-      "wordCount": 1193,
+      "wordCount": 1460,
       "inLanguage": "en",
       "about": [
         {
@@ -226,6 +226,11 @@
         .code-block .code-label { margin-bottom: 10px; }
         .copy-code[data-state="copied"] { color: var(--accent); border-color: var(--accent); }
 
+        /* ---- Tables ---- */
+        .prose tbody th[scope="row"] { color: var(--text-primary); font-weight: 500; }
+        .table-wrap code { white-space: nowrap; }
+        .prose th.num, .prose td.num { text-align: right; font-variant-numeric: tabular-nums; }
+        .post-body .table-wrap table { min-width: 600px; }
 
         /* ---- Next steps, tags ---- */
         .next {
@@ -271,6 +276,75 @@
             .code-block { padding: 20px 16px; }
             .code-block .copy-code { top: 12px; right: 12px; }
         }
+
+        /* ---- Tables: a framed card, the new model's column lit ---- */
+        .post-body .table-wrap {
+            margin-top: 28px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--bg-secondary);
+        }
+        .post-body .table-wrap table { min-width: 560px; }
+        .post-body .table-wrap thead th {
+            background: var(--bg-tertiary);
+            font-size: 0.78rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .post-body .table-wrap tbody tr:last-child > * { border-bottom: 0; }
+        .post-body .table-wrap tbody tr:hover > * { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+        .post-body .table-wrap td a:not(.tag),
+        .post-body .table-wrap th a:not(.tag) {
+            color: inherit;
+            text-decoration: underline dotted var(--text-secondary);
+            text-underline-offset: 3px;
+        }
+        .post-body .table-wrap td a:not(.tag):hover { color: var(--accent); }
+        .compare th.new { color: var(--accent); }
+        .compare td.new {
+            color: var(--text-primary);
+            font-weight: 600;
+            background: color-mix(in srgb, var(--accent) 6%, transparent);
+        }
+
+        /* ---- The Decision Index figure ---- */
+        .di-figure { margin-top: 32px; }
+        .chart-frame {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--bg-secondary);
+            padding: 16px 12px 8px;
+        }
+        .di-chart { display: block; width: 100%; height: auto; font-family: var(--font-sans); }
+        .di-narrow { display: none; }
+        @media (max-width: 599px) {
+            .di-wide { display: none; }
+            .di-narrow { display: block; }
+            .chart-frame { padding: 12px 8px 6px; }
+            .post-body .table-wrap table { min-width: 0; font-size: 0.84rem; }
+            .post-body .table-wrap th, .post-body .table-wrap td { padding: 9px 10px; }
+            .post-body .table-wrap thead th { font-size: 0.7rem; }
+        }
+        .di-chart .grid { stroke: var(--bg-tertiary); stroke-width: 1; }
+        .di-chart .tick { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+        .di-chart .name { fill: var(--text-secondary); font-size: 12.5px; }
+        .di-chart .val { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+        .di-chart .hit { fill: transparent; }
+        .di-chart .ctx .bar { fill: #484f58; }
+        .di-chart .new .bar { fill: #c98d0c; }
+        .di-chart .old .bar { fill: #3f8fe0; }
+        .di-chart .new .name, .di-chart .old .name,
+        .di-chart .new .val, .di-chart .old .val { fill: var(--text-primary); font-weight: 600; }
+        .di-chart .row:hover .name, .di-chart .row:hover .val { fill: var(--text-primary); }
+        .di-chart .ctx:hover .bar { fill: #6e7681; }
+        .di-chart .ref { stroke: var(--text-primary); stroke-width: 1.5; stroke-dasharray: 3 3; }
+        .di-chart .brace { fill: none; stroke: var(--text-primary); stroke-width: 1.5; }
+        .di-chart .lead { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 1 3; }
+        .di-chart .gain { fill: var(--text-primary); font-size: 16px; font-weight: 700; }
+        .di-chart .gain-sub { fill: var(--text-secondary); font-size: 11.5px; }
+        .chart-data { margin-top: 12px; font-size: 0.9rem; }
+        .chart-data summary { cursor: pointer; color: var(--text-secondary); }
+        .chart-data .table-wrap table { min-width: 0; }
     </style>
 </head>
 
@@ -339,17 +413,78 @@
 
                 <h2 id="what-is-new-in-gemini-decision-2">What is new in Gemini Decision 2?</h2>
 
-                <p>Gemini Decision 1 opened the Decisions API <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">in November</a>. According to <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">Google's announcement</a>, Decision 2 is more accurate and faster at the same price. It <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">answers a request in 120 to 170 ms</a> end to end and <a href="https://aistudio.google.com/docs/models/gemini-decision-2#pricing">costs $0.10 per million input tokens</a>, with no charge for output, since it produces none. Google <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">reports</a> that more than 30 billion decisions have gone through the Decisions API since November, and that teams at YouTube and Google Shopping use the API.</p>
+                <p>Gemini Decision 1 opened the Decisions API <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">in November</a>. According to <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">Google's announcement</a>, Decision 2 is more accurate and faster at the same price, answering a request <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">in 120 to 170 ms</a> end to end. Google <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">reports</a> that more than 30 billion decisions have gone through the API since November, and that teams at YouTube and Google Shopping use it.</p>
 
-                <p>The independent measurement we know of comes from Artificial Analysis. On its <a href="https://artificialanalysis.ai/evaluations/artificial-analysis-decision-index">Decision Index</a>, which <a href="https://artificialanalysis.ai/methodology/decision-index">scores both accuracy and calibrated confidence</a>, <a href="https://artificialanalysis.ai/decision-models/gemini-decision-2">Gemini Decision 2 scores 79</a>, up from 66 for <a href="https://artificialanalysis.ai/decision-models/gemini-decision-1">Gemini Decision 1</a>. <a href="https://artificialanalysis.ai/decision-models/gemini-decision-2">Its page there</a> also notes that it costs more per task on the index than the median decision model, although its price per token is low.</p>
+                <p>The independent measurement we know of comes from Artificial Analysis. On its <a href="https://artificialanalysis.ai/evaluations/artificial-analysis-decision-index">Decision Index</a>, which <a href="https://artificialanalysis.ai/methodology/decision-index">scores both accuracy and calibrated confidence</a>, <a href="https://artificialanalysis.ai/decision-models/gemini-decision-2">Gemini Decision 2 scores 79</a>, up from 66 for <a href="https://artificialanalysis.ai/decision-models/gemini-decision-1">Gemini Decision 1</a>.</p>
 
-                <p>Three changes matter for a rubric judge. The <a href="https://aistudio.google.com/docs/models/gemini-decision-2">model page</a> and the <a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">Decisions API guide</a> describe them.</p>
+                <figure class="di-figure">
+<div class="chart-frame"><svg class="di-chart di-wide" viewBox="0 0 720 510" role="img" aria-labelledby="di-title-w di-desc-w" xmlns="http://www.w3.org/2000/svg"><title id="di-title-w">Artificial Analysis Decision Index v2.1, decision models</title><desc id="di-desc-w">Horizontal bars, highest score first, on a scale from 0 to 100. Gemini Decision 2 scores 79, tied with GLiDE v1.3 for the top score shown. Gemini Decision 1 scores 66, 13 points lower. The lowest score shown is 58.</desc><line class="grid" x1="200" y1="10" x2="200" y2="478"/><text class="tick" x="200" y="494" text-anchor="middle">0</text><line class="grid" x1="280" y1="10" x2="280" y2="478"/><text class="tick" x="280" y="494" text-anchor="middle">20</text><line class="grid" x1="360" y1="10" x2="360" y2="478"/><text class="tick" x="360" y="494" text-anchor="middle">40</text><line class="grid" x1="440" y1="10" x2="440" y2="478"/><text class="tick" x="440" y="494" text-anchor="middle">60</text><line class="grid" x1="520" y1="10" x2="520" y2="478"/><text class="tick" x="520" y="494" text-anchor="middle">80</text><line class="grid" x1="600" y1="10" x2="600" y2="478"/><text class="tick" x="600" y="494" text-anchor="middle">100</text><text class="tick" x="600" y="508" text-anchor="end">Decision Index score</text><g class="row ctx"><title>GLiDE v1.3: 79</title><rect class="hit" x="0" y="14" width="550" height="22"/><text class="name" x="190" y="29" text-anchor="end">GLiDE v1.3</text><path class="bar" d="M200,18h312a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-312z"/><text class="val" x="522" y="29">79</text></g><g class="row new"><title>Gemini Decision 2: 79</title><rect class="hit" x="0" y="36" width="550" height="22"/><text class="name" x="190" y="51" text-anchor="end">Gemini Decision 2</text><path class="bar" d="M200,40h312a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-312z"/><text class="val" x="522" y="51">79</text></g><g class="row ctx"><title>SubQ Snap 1.3: 77</title><rect class="hit" x="0" y="58" width="542" height="22"/><text class="name" x="190" y="73" text-anchor="end">SubQ Snap 1.3</text><path class="bar" d="M200,62h304a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-304z"/><text class="val" x="514" y="73">77</text></g><g class="row ctx"><title>Drex Max v2: 77</title><rect class="hit" x="0" y="80" width="542" height="22"/><text class="name" x="190" y="95" text-anchor="end">Drex Max v2</text><path class="bar" d="M200,84h304a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-304z"/><text class="val" x="514" y="95">77</text></g><g class="row ctx"><title>d1.3-ultra: 76</title><rect class="hit" x="0" y="102" width="538" height="22"/><text class="name" x="190" y="117" text-anchor="end">d1.3-ultra</text><path class="bar" d="M200,106h300a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-300z"/><text class="val" x="510" y="117">76</text></g><g class="row ctx"><title>Bison 31B: 76</title><rect class="hit" x="0" y="124" width="538" height="22"/><text class="name" x="190" y="139" text-anchor="end">Bison 31B</text><path class="bar" d="M200,128h300a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-300z"/><text class="val" x="510" y="139">76</text></g><g class="row ctx"><title>Solon 1.0: 74</title><rect class="hit" x="0" y="146" width="530" height="22"/><text class="name" x="190" y="161" text-anchor="end">Solon 1.0</text><path class="bar" d="M200,150h292a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-292z"/><text class="val" x="502" y="161">74</text></g><g class="row ctx"><title>Decider v1.3: 70</title><rect class="hit" x="0" y="168" width="514" height="22"/><text class="name" x="190" y="183" text-anchor="end">Decider v1.3</text><path class="bar" d="M200,172h276a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-276z"/><text class="val" x="486" y="183">70</text></g><g class="row ctx"><title>d1.2: 69</title><rect class="hit" x="0" y="190" width="510" height="22"/><text class="name" x="190" y="205" text-anchor="end">d1.2</text><path class="bar" d="M200,194h272a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-272z"/><text class="val" x="482" y="205">69</text></g><g class="row ctx"><title>Microsoft-Decision-1.1: 68</title><rect class="hit" x="0" y="212" width="506" height="22"/><text class="name" x="190" y="227" text-anchor="end">Microsoft-Decision-1.1</text><path class="bar" d="M200,216h268a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-268z"/><text class="val" x="478" y="227">68</text></g><g class="row ctx"><title>Elephant 9B: 66</title><rect class="hit" x="0" y="234" width="498" height="22"/><text class="name" x="190" y="249" text-anchor="end">Elephant 9B</text><path class="bar" d="M200,238h260a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-260z"/><text class="val" x="470" y="249">66</text></g><g class="row ctx"><title>Nemotron 3.5 Decision: 66</title><rect class="hit" x="0" y="256" width="498" height="22"/><text class="name" x="190" y="271" text-anchor="end">Nemotron 3.5 Decision</text><path class="bar" d="M200,260h260a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-260z"/><text class="val" x="470" y="271">66</text></g><g class="row ctx"><title>Jev 1.14: 66</title><rect class="hit" x="0" y="278" width="498" height="22"/><text class="name" x="190" y="293" text-anchor="end">Jev 1.14</text><path class="bar" d="M200,282h260a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-260z"/><text class="val" x="470" y="293">66</text></g><g class="row old"><title>Gemini Decision 1: 66</title><rect class="hit" x="0" y="300" width="498" height="22"/><text class="name" x="190" y="315" text-anchor="end">Gemini Decision 1</text><path class="bar" d="M200,304h260a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-260z"/><text class="val" x="470" y="315">66</text></g><g class="row ctx"><title>Decider Flash v1.3: 64</title><rect class="hit" x="0" y="322" width="490" height="22"/><text class="name" x="190" y="337" text-anchor="end">Decider Flash v1.3</text><path class="bar" d="M200,326h252a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-252z"/><text class="val" x="462" y="337">64</text></g><g class="row ctx"><title>Mercury Decide: 62</title><rect class="hit" x="0" y="344" width="482" height="22"/><text class="name" x="190" y="359" text-anchor="end">Mercury Decide</text><path class="bar" d="M200,348h244a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-244z"/><text class="val" x="454" y="359">62</text></g><g class="row ctx"><title>Celeris-1.1 Decision: 62</title><rect class="hit" x="0" y="366" width="482" height="22"/><text class="name" x="190" y="381" text-anchor="end">Celeris-1.1 Decision</text><path class="bar" d="M200,370h244a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-244z"/><text class="val" x="454" y="381">62</text></g><g class="row ctx"><title>Drex 2.0: 62</title><rect class="hit" x="0" y="388" width="482" height="22"/><text class="name" x="190" y="403" text-anchor="end">Drex 2.0</text><path class="bar" d="M200,392h244a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-244z"/><text class="val" x="454" y="403">62</text></g><g class="row ctx"><title>Clef: 60</title><rect class="hit" x="0" y="410" width="474" height="22"/><text class="name" x="190" y="425" text-anchor="end">Clef</text><path class="bar" d="M200,414h236a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-236z"/><text class="val" x="446" y="425">60</text></g><g class="row ctx"><title>GPT-6 Luna (Decisions): 60</title><rect class="hit" x="0" y="432" width="474" height="22"/><text class="name" x="190" y="447" text-anchor="end">GPT-6 Luna (Decisions)</text><path class="bar" d="M200,436h236a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-236z"/><text class="val" x="446" y="447">60</text></g><g class="row ctx"><title>Clef-Omni: 58</title><rect class="hit" x="0" y="454" width="466" height="22"/><text class="name" x="190" y="469" text-anchor="end">Clef-Omni</text><path class="bar" d="M200,458h228a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-228z"/><text class="val" x="438" y="469">58</text></g><line class="ref" x1="464" y1="304" x2="464" y2="54"/><path class="brace" d="M580,47H590V311H580"/><line class="lead" x1="544" y1="47" x2="576" y2="47"/><line class="lead" x1="492" y1="311" x2="576" y2="311"/><text class="gain" x="600" y="175">+13 points</text><text class="gain-sub" x="600" y="193">Decision 1 to 2</text></svg><svg class="di-chart di-narrow" viewBox="0 0 340 754" role="img" aria-labelledby="di-title-n di-desc-n" xmlns="http://www.w3.org/2000/svg"><title id="di-title-n">Artificial Analysis Decision Index v2.1, decision models</title><desc id="di-desc-n">Horizontal bars, highest score first, on a scale from 0 to 100. Gemini Decision 2 scores 79, tied with GLiDE v1.3 for the top score shown. Gemini Decision 1 scores 66, 13 points lower. The lowest score shown is 58.</desc><line class="grid" x1="4" y1="2" x2="4" y2="722"/><text class="tick" x="4" y="738" text-anchor="start">0</text><line class="grid" x1="66.5" y1="2" x2="66.5" y2="722"/><text class="tick" x="66.5" y="738" text-anchor="middle">25</text><line class="grid" x1="129" y1="2" x2="129" y2="722"/><text class="tick" x="129" y="738" text-anchor="middle">50</text><line class="grid" x1="191.5" y1="2" x2="191.5" y2="722"/><text class="tick" x="191.5" y="738" text-anchor="middle">75</text><line class="grid" x1="254" y1="2" x2="254" y2="722"/><text class="tick" x="254" y="738" text-anchor="middle">100</text><text class="tick" x="254" y="752" text-anchor="end">Decision Index score</text><g class="row ctx"><title>GLiDE v1.3: 79</title><rect class="hit" x="0" y="6" width="235.5" height="34"/><text class="name" x="4" y="20">GLiDE v1.3</text><path class="bar" d="M4,25h193.5a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-193.5z"/><text class="val" x="207.5" y="35">79</text></g><g class="row new"><title>Gemini Decision 2: 79</title><rect class="hit" x="0" y="40" width="235.5" height="34"/><text class="name" x="4" y="54">Gemini Decision 2</text><path class="bar" d="M4,59h193.5a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-193.5z"/><text class="val" x="207.5" y="69">79</text></g><g class="row ctx"><title>SubQ Snap 1.3: 77</title><rect class="hit" x="0" y="74" width="230.5" height="34"/><text class="name" x="4" y="88">SubQ Snap 1.3</text><path class="bar" d="M4,93h188.5a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-188.5z"/><text class="val" x="202.5" y="103">77</text></g><g class="row ctx"><title>Drex Max v2: 77</title><rect class="hit" x="0" y="108" width="230.5" height="34"/><text class="name" x="4" y="122">Drex Max v2</text><path class="bar" d="M4,127h188.5a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-188.5z"/><text class="val" x="202.5" y="137">77</text></g><g class="row ctx"><title>d1.3-ultra: 76</title><rect class="hit" x="0" y="142" width="228" height="34"/><text class="name" x="4" y="156">d1.3-ultra</text><path class="bar" d="M4,161h186a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-186z"/><text class="val" x="200" y="171">76</text></g><g class="row ctx"><title>Bison 31B: 76</title><rect class="hit" x="0" y="176" width="228" height="34"/><text class="name" x="4" y="190">Bison 31B</text><path class="bar" d="M4,195h186a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-186z"/><text class="val" x="200" y="205">76</text></g><g class="row ctx"><title>Solon 1.0: 74</title><rect class="hit" x="0" y="210" width="223" height="34"/><text class="name" x="4" y="224">Solon 1.0</text><path class="bar" d="M4,229h181a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-181z"/><text class="val" x="195" y="239">74</text></g><g class="row ctx"><title>Decider v1.3: 70</title><rect class="hit" x="0" y="244" width="213" height="34"/><text class="name" x="4" y="258">Decider v1.3</text><path class="bar" d="M4,263h171a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-171z"/><text class="val" x="185" y="273">70</text></g><g class="row ctx"><title>d1.2: 69</title><rect class="hit" x="0" y="278" width="210.5" height="34"/><text class="name" x="4" y="292">d1.2</text><path class="bar" d="M4,297h168.5a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-168.5z"/><text class="val" x="182.5" y="307">69</text></g><g class="row ctx"><title>Microsoft-Decision-1.1: 68</title><rect class="hit" x="0" y="312" width="208" height="34"/><text class="name" x="4" y="326">Microsoft-Decision-1.1</text><path class="bar" d="M4,331h166a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-166z"/><text class="val" x="180" y="341">68</text></g><g class="row ctx"><title>Elephant 9B: 66</title><rect class="hit" x="0" y="346" width="203" height="34"/><text class="name" x="4" y="360">Elephant 9B</text><path class="bar" d="M4,365h161a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-161z"/><text class="val" x="175" y="375">66</text></g><g class="row ctx"><title>Nemotron 3.5 Decision: 66</title><rect class="hit" x="0" y="380" width="203" height="34"/><text class="name" x="4" y="394">Nemotron 3.5 Decision</text><path class="bar" d="M4,399h161a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-161z"/><text class="val" x="175" y="409">66</text></g><g class="row ctx"><title>Jev 1.14: 66</title><rect class="hit" x="0" y="414" width="203" height="34"/><text class="name" x="4" y="428">Jev 1.14</text><path class="bar" d="M4,433h161a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-161z"/><text class="val" x="175" y="443">66</text></g><g class="row old"><title>Gemini Decision 1: 66</title><rect class="hit" x="0" y="448" width="203" height="34"/><text class="name" x="4" y="462">Gemini Decision 1</text><path class="bar" d="M4,467h161a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-161z"/><text class="val" x="175" y="477">66</text></g><g class="row ctx"><title>Decider Flash v1.3: 64</title><rect class="hit" x="0" y="482" width="198" height="34"/><text class="name" x="4" y="496">Decider Flash v1.3</text><path class="bar" d="M4,501h156a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-156z"/><text class="val" x="170" y="511">64</text></g><g class="row ctx"><title>Mercury Decide: 62</title><rect class="hit" x="0" y="516" width="193" height="34"/><text class="name" x="4" y="530">Mercury Decide</text><path class="bar" d="M4,535h151a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-151z"/><text class="val" x="165" y="545">62</text></g><g class="row ctx"><title>Celeris-1.1 Decision: 62</title><rect class="hit" x="0" y="550" width="193" height="34"/><text class="name" x="4" y="564">Celeris-1.1 Decision</text><path class="bar" d="M4,569h151a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-151z"/><text class="val" x="165" y="579">62</text></g><g class="row ctx"><title>Drex 2.0: 62</title><rect class="hit" x="0" y="584" width="193" height="34"/><text class="name" x="4" y="598">Drex 2.0</text><path class="bar" d="M4,603h151a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-151z"/><text class="val" x="165" y="613">62</text></g><g class="row ctx"><title>Clef: 60</title><rect class="hit" x="0" y="618" width="188" height="34"/><text class="name" x="4" y="632">Clef</text><path class="bar" d="M4,637h146a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-146z"/><text class="val" x="160" y="647">60</text></g><g class="row ctx"><title>GPT-6 Luna (Decisions): 60</title><rect class="hit" x="0" y="652" width="188" height="34"/><text class="name" x="4" y="666">GPT-6 Luna (Decisions)</text><path class="bar" d="M4,671h146a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-146z"/><text class="val" x="160" y="681">60</text></g><g class="row ctx"><title>Clef-Omni: 58</title><rect class="hit" x="0" y="686" width="183" height="34"/><text class="name" x="4" y="700">Clef-Omni</text><path class="bar" d="M4,705h141a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4h-141z"/><text class="val" x="155" y="715">58</text></g><line class="ref" x1="169" y1="467" x2="169" y2="71"/><path class="brace" d="M282,65H292V473H282"/><line class="lead" x1="219.5" y1="65" x2="278" y2="65"/><line class="lead" x1="187" y1="473" x2="278" y2="473"/><text class="gain" x="300" y="267">+13</text><text class="gain-sub" x="300" y="283">points</text></svg></div>
+<figcaption>Scores on the Artificial Analysis <a href="https://artificialanalysis.ai/evaluations/artificial-analysis-decision-index">Decision Index v2.1</a> for the 21 decision models its chart showed on December 16, 2026, of 34 it lists. Higher is better. Gemini Decision 2 (gold) shares the top score shown with GLiDE v1.3, 13 points above Gemini Decision 1 (blue).</figcaption>
+<details class="chart-data"><summary>The scores as a table</summary>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Decision model</th><th scope="col" class="num">Decision Index</th></tr></thead><tbody>
+<tr><th scope="row">GLiDE v1.3</th><td class="num">79</td></tr>
+<tr><th scope="row">Gemini Decision 2</th><td class="num">79</td></tr>
+<tr><th scope="row">SubQ Snap 1.3</th><td class="num">77</td></tr>
+<tr><th scope="row">Drex Max v2</th><td class="num">77</td></tr>
+<tr><th scope="row">d1.3-ultra</th><td class="num">76</td></tr>
+<tr><th scope="row">Bison 31B</th><td class="num">76</td></tr>
+<tr><th scope="row">Solon 1.0</th><td class="num">74</td></tr>
+<tr><th scope="row">Decider v1.3</th><td class="num">70</td></tr>
+<tr><th scope="row">d1.2</th><td class="num">69</td></tr>
+<tr><th scope="row">Microsoft-Decision-1.1</th><td class="num">68</td></tr>
+<tr><th scope="row">Elephant 9B</th><td class="num">66</td></tr>
+<tr><th scope="row">Nemotron 3.5 Decision</th><td class="num">66</td></tr>
+<tr><th scope="row">Jev 1.14</th><td class="num">66</td></tr>
+<tr><th scope="row">Gemini Decision 1</th><td class="num">66</td></tr>
+<tr><th scope="row">Decider Flash v1.3</th><td class="num">64</td></tr>
+<tr><th scope="row">Mercury Decide</th><td class="num">62</td></tr>
+<tr><th scope="row">Celeris-1.1 Decision</th><td class="num">62</td></tr>
+<tr><th scope="row">Drex 2.0</th><td class="num">62</td></tr>
+<tr><th scope="row">Clef</th><td class="num">60</td></tr>
+<tr><th scope="row">GPT-6 Luna (Decisions)</th><td class="num">60</td></tr>
+<tr><th scope="row">Clef-Omni</th><td class="num">58</td></tr>
+</tbody></table></div></details>
+                </figure>
 
-                <ul>
-                    <li>A yes-or-no probability can now <a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">take any value from 0 to 1</a>. Decision 1 kept it between 0.01 and 0.99.</li>
-                    <li>The model reports a new, <a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">spread-aware confidence</a> for rubric scores. AutoRubric <a href="https://autorubric.org/docs/cookbook/decision-models/#confidence">computes each vote's confidence</a> from the probabilities, the same way for every provider, so this changes nothing in AutoRubric's own confidence.</li>
-                    <li>The probabilities themselves differ from Decision 1's. A threshold tuned on Decision 1, such as a cascade's escalation threshold, should be tuned again. Google's <a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">migration notes</a> say the same for any thresholded logic.</li>
-                </ul>
+                <p><a href="https://artificialanalysis.ai/decision-models/gemini-decision-2">Its page there</a> also notes that it costs more per task on the index than the median decision model, although its price per token is low.</p>
+
+                <p>Decision 2 also changes the answers a judge gets back, as Google's <a href="https://aistudio.google.com/docs/models/gemini-decision-2">model page</a> and <a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">migration notes</a> describe.</p>
+
+                <div class="table-wrap"><table class="compare">
+<thead><tr>
+<th scope="col"><span class="sr-only">Property</span></th>
+<th scope="col">Gemini Decision 1</th>
+<th scope="col" class="new">Gemini Decision 2</th>
+</tr></thead><tbody>
+<tr>
+<th scope="row">Decision Index</th>
+<td><a href="https://artificialanalysis.ai/decision-models/gemini-decision-1">66</a></td>
+<td class="new"><a href="https://artificialanalysis.ai/decision-models/gemini-decision-2">79</a></td>
+</tr>
+<tr>
+<th scope="row">Yes-or-no probability</th>
+<td><a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">0.01 to 0.99</a></td>
+<td class="new"><a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">0 to 1</a></td>
+</tr>
+<tr>
+<th scope="row">Yes-or-no confidence</th>
+<td><a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">0.5 to 0.99</a></td>
+<td class="new"><a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">up to 1</a></td>
+</tr>
+<tr>
+<th scope="row">Confidence of a score</th>
+<td><a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">the most likely level's probability</a></td>
+<td class="new"><a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">spread-aware</a></td>
+</tr>
+<tr>
+<th scope="row">Price per million input tokens</th>
+<td><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">$0.10</a></td>
+<td class="new"><a href="https://aistudio.google.com/docs/models/gemini-decision-2#pricing">$0.10</a>, output free</td>
+</tr>
+</tbody></table></div>
+
+                <p>AutoRubric <a href="https://autorubric.org/docs/cookbook/decision-models/#confidence">computes each vote's confidence</a> from the probabilities, the same way for every provider, so the new confidence fields change nothing in AutoRubric's own. The probabilities themselves do change. A threshold tuned on Decision 1, such as a cascade's escalation threshold, should be tuned again, as Google's <a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">migration notes</a> advise for any thresholded logic.</p>
 
                 <h2 id="how-do-i-make-it-a-judge">How do I make it a judge?</h2>
 
@@ -368,9 +503,70 @@
 <span class="n">grader</span> <span class="o">=</span> <span class="n">CriterionGrader</span><span class="p">(</span><span class="n">judge_model_config</span><span class="o">=</span><span class="n">judge</span><span class="p">)</span>
 <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">rubric</span><span class="o">.</span><span class="n">grade</span><span class="p">(</span><span class="n">to_grade</span><span class="o">=</span><span class="n">essay</span><span class="p">,</span> <span class="n">grader</span><span class="o">=</span><span class="n">grader</span><span class="p">)</span></code></pre></div>
 
-                <p>The whole rubric goes to the model in one request. Each criterion's vote carries the model's probabilities and a confidence, and <code>result.score</code> is the weighted score as for any other judge.</p>
+                <p>The whole rubric goes to the model in one request. Each criterion's vote carries the model's probabilities and a confidence, and <code>result.score</code> is the weighted score as for any other judge. Because one request holds the whole rubric, the model's request limits are limits on a rubric and its submission.</p>
 
-                <p>Before it sends an image, an audio clip, a video or a PDF, AutoRubric checks that the judge accepts that kind. Its <a href="https://github.com/delip/autorubric/blob/main/src/autorubric/data/decision_models.json">list of decision models</a> gives Gemini Decision 2 the same capabilities as Decision 1 (images, audio, video and PDFs), so this <code>judge</code> grades all of them without further setup. On AutoRubric 1.8.0, which predates the model, the same check refuses media with a <code>ValueError</code> until you <a href="https://autorubric.org/docs/cookbook/decision-models/#models-the-registry-does-not-list">declare the model's capabilities</a> yourself. Upgrading removes that step. The examples below use this <code>judge</code>.</p>
+                <div class="table-wrap"><table class="compare">
+<thead><tr>
+<th scope="col">Limit</th>
+<th scope="col" class="new">Gemini Decision 2</th>
+<th scope="col">What it means for a rubric</th>
+</tr></thead><tbody>
+<tr>
+<th scope="row">Questions per request</th>
+<td class="new"><a href="https://aistudio.google.com/docs/models/gemini-decision-2">1,000</a></td>
+<td>At most 1,000 criteria. AutoRubric <a href="https://autorubric.org/docs/cookbook/decision-models/#endpoints-limits-and-retries">fails an item with more</a> without sending it.</td>
+</tr>
+<tr>
+<th scope="row">Context</th>
+<td class="new"><a href="https://aistudio.google.com/docs/models/gemini-decision-2">262,144 tokens</a></td>
+<td>Covers the submission, the guidelines and every criterion together.</td>
+</tr>
+<tr>
+<th scope="row">Options per question</th>
+<td class="new"><a href="https://aistudio.google.com/docs/models/gemini-decision-2">2 to 255</a></td>
+<td>A multi-choice criterion can have up to 255 options.</td>
+</tr>
+<tr>
+<th scope="row">Media sent inline</th>
+<td class="new"><a href="https://aistudio.google.com/docs/decisions-api">100 MB per request, 50 MB for PDFs</a></td>
+<td>A long video has to be shortened or split before grading.</td>
+</tr>
+</tbody></table></div>
+
+                <p>Before it sends an image, an audio clip, a video or a PDF, AutoRubric checks that the judge accepts that kind. Its <a href="https://github.com/delip/autorubric/blob/main/src/autorubric/data/decision_models.json">list of decision models</a> gives Gemini Decision 2 the same capabilities as Decision 1 (images, audio, video and PDFs), so this <code>judge</code> grades all of them without further setup. On AutoRubric 1.8.0, which predates the model, the same check refuses media with a <code>ValueError</code> until you <a href="https://autorubric.org/docs/cookbook/decision-models/#models-the-registry-does-not-list">declare the model's capabilities</a> yourself. Upgrading removes that step. The examples below use this <code>judge</code>, first with one kind of media at a time and then with two kinds in one submission.</p>
+
+                <div class="table-wrap"><table>
+<thead><tr>
+<th scope="col">Kind</th>
+<th scope="col">Example submission</th>
+<th scope="col">What the rubric checks</th>
+</tr></thead><tbody>
+<tr>
+<th scope="row">Image</th>
+<td><a href="#grading-an-image">A lab report with its chart</a></td>
+<td>Labelled axes, and a description that matches the chart</td>
+</tr>
+<tr>
+<th scope="row">Audio</th>
+<td><a href="#grading-audio">A spoken answer in a language course</a></td>
+<td>The language, the answer, and how clear the pronunciation is</td>
+</tr>
+<tr>
+<th scope="row">Video</th>
+<td><a href="#grading-a-video">A recorded titration</a></td>
+<td>Goggles first, acid into water, no spills</td>
+</tr>
+<tr>
+<th scope="row">PDF</th>
+<td><a href="#grading-a-pdf">A grant proposal</a></td>
+<td>A budget, a timeline and a plan for risks</td>
+</tr>
+<tr>
+<th scope="row">Image and audio</th>
+<td><a href="#several-kinds-in-one-submission">A support call with the customer's screenshot</a></td>
+<td>The call, with the screenshot in view</td>
+</tr>
+</tbody></table></div>
 
                 <h2 id="grading-an-image">Grading an image</h2>
 
@@ -462,7 +658,7 @@
 <span class="p">]</span>
 <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">rubric</span><span class="o">.</span><span class="n">grade</span><span class="p">(</span><span class="n">to_grade</span><span class="o">=</span><span class="n">ticket</span><span class="p">,</span> <span class="n">grader</span><span class="o">=</span><span class="n">CriterionGrader</span><span class="p">(</span><span class="n">judge_model_config</span><span class="o">=</span><span class="n">judge</span><span class="p">))</span></code></pre></div>
 
-                <p>AutoRubric <a href="https://autorubric.org/docs/cookbook/decision-models/#endpoints-limits-and-retries">sends media to Gemini inside the request</a>. Google's <a href="https://aistudio.google.com/docs/decisions-api">limit for inline data</a> is 100 MB per request, or 50 MB for PDFs, so a longer video has to be shortened or split before grading. In a <a href="https://autorubric.org/docs/cookbook/media-inputs/#step-6-keep-media-in-a-dataset-file">dataset file</a>, write an audio clip, a video or a PDF as <code>{"media": "&lt;path&gt;"}</code> and an image as <code>{"image": "&lt;path&gt;"}</code>, and <code>evaluate</code> grades the whole dataset with the same judge.</p>
+                <p>AutoRubric <a href="https://autorubric.org/docs/cookbook/decision-models/#endpoints-limits-and-retries">sends media to Gemini inside the request</a>, so the whole submission has to fit <a href="https://aistudio.google.com/docs/decisions-api">Google's limit for inline data</a> in the table above. In a <a href="https://autorubric.org/docs/cookbook/media-inputs/#step-6-keep-media-in-a-dataset-file">dataset file</a>, write an audio clip, a video or a PDF as <code>{"media": "&lt;path&gt;"}</code> and an image as <code>{"image": "&lt;path&gt;"}</code>, and <code>evaluate</code> grades the whole dataset with the same judge.</p>
 
                 <h2 id="using-it-as-the-first-stage-of-a-cascade">Using it as the first stage of a cascade</h2>
 

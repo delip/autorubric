@@ -24,15 +24,27 @@ We are excited about this release. Rubric grading is the kind of task a decision
 
 ## What is new in Gemini Decision 2?
 
-Gemini Decision 1 opened the Decisions API [in November](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/). According to [Google's announcement](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/), Decision 2 is more accurate and faster at the same price. It [answers a request in 120 to 170 ms](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) end to end and [costs \$0.10 per million input tokens](https://aistudio.google.com/docs/models/gemini-decision-2#pricing), with no charge for output, since it produces none. Google [reports](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) that more than 30 billion decisions have gone through the Decisions API since November, and that teams at YouTube and Google Shopping use the API.
+Gemini Decision 1 opened the Decisions API [in November](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/). According to [Google's announcement](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/), Decision 2 is more accurate and faster at the same price, answering a request [in 120 to 170 ms](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) end to end. Google [reports](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) that more than 30 billion decisions have gone through the API since November, and that teams at YouTube and Google Shopping use it.
 
-The independent measurement we know of comes from Artificial Analysis. On its [Decision Index](https://artificialanalysis.ai/evaluations/artificial-analysis-decision-index), which [scores both accuracy and calibrated confidence](https://artificialanalysis.ai/methodology/decision-index), [Gemini Decision 2 scores 79](https://artificialanalysis.ai/decision-models/gemini-decision-2), up from 66 for [Gemini Decision 1](https://artificialanalysis.ai/decision-models/gemini-decision-1). [Its page there](https://artificialanalysis.ai/decision-models/gemini-decision-2) also notes that it costs more per task on the index than the median decision model, although its price per token is low.
+The independent measurement we know of comes from Artificial Analysis. On its [Decision Index](https://artificialanalysis.ai/evaluations/artificial-analysis-decision-index), which [scores both accuracy and calibrated confidence](https://artificialanalysis.ai/methodology/decision-index), [Gemini Decision 2 scores 79](https://artificialanalysis.ai/decision-models/gemini-decision-2), up from 66 for [Gemini Decision 1](https://artificialanalysis.ai/decision-models/gemini-decision-1).
 
-Three changes matter for a rubric judge. The [model page](https://aistudio.google.com/docs/models/gemini-decision-2) and the [Decisions API guide](https://aistudio.google.com/docs/decisions-api#calibration-migration) describe them.
+<!-- design: figure, a ranked bar chart of the Decision Index scores with the jump from Gemini Decision 1 to Decision 2 annotated; the paragraph below is its caption -->
 
-- A yes-or-no probability can now [take any value from 0 to 1](https://aistudio.google.com/docs/decisions-api#calibration-migration). Decision 1 kept it between 0.01 and 0.99.
-- The model reports a new, [spread-aware confidence](https://aistudio.google.com/docs/decisions-api#calibration-migration) for rubric scores. AutoRubric [computes each vote's confidence]({{ site.url }}/docs/cookbook/decision-models/#confidence) from the probabilities, the same way for every provider, so this changes nothing in AutoRubric's own confidence.
-- The probabilities themselves differ from Decision 1's. A threshold tuned on Decision 1, such as a cascade's escalation threshold, should be tuned again. Google's [migration notes](https://aistudio.google.com/docs/decisions-api#calibration-migration) say the same for any thresholded logic.
+Scores on the Artificial Analysis [Decision Index v2.1](https://artificialanalysis.ai/evaluations/artificial-analysis-decision-index) for the 21 decision models its chart showed on December 16, 2026, of 34 it lists. Higher is better. Gemini Decision 2 (gold) shares the top score shown with GLiDE v1.3, 13 points above Gemini Decision 1 (blue).
+
+[Its page there](https://artificialanalysis.ai/decision-models/gemini-decision-2) also notes that it costs more per task on the index than the median decision model, although its price per token is low.
+
+Decision 2 also changes the answers a judge gets back, as Google's [model page](https://aistudio.google.com/docs/models/gemini-decision-2) and [migration notes](https://aistudio.google.com/docs/decisions-api#calibration-migration) describe.
+
+| | Gemini Decision 1 | Gemini Decision 2 |
+|---|---|---|
+| Decision Index | [66](https://artificialanalysis.ai/decision-models/gemini-decision-1) | [79](https://artificialanalysis.ai/decision-models/gemini-decision-2) |
+| Yes-or-no probability | [0.01 to 0.99](https://aistudio.google.com/docs/decisions-api#calibration-migration) | [0 to 1](https://aistudio.google.com/docs/decisions-api#calibration-migration) |
+| Yes-or-no confidence | [0.5 to 0.99](https://aistudio.google.com/docs/decisions-api#calibration-migration) | [up to 1](https://aistudio.google.com/docs/decisions-api#calibration-migration) |
+| Confidence of a score | [the most likely level's probability](https://aistudio.google.com/docs/decisions-api#calibration-migration) | [spread-aware](https://aistudio.google.com/docs/decisions-api#calibration-migration) |
+| Price per million input tokens | [\$0.10](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) | [\$0.10](https://aistudio.google.com/docs/models/gemini-decision-2#pricing), output free |
+
+AutoRubric [computes each vote's confidence]({{ site.url }}/docs/cookbook/decision-models/#confidence) from the probabilities, the same way for every provider, so the new confidence fields change nothing in AutoRubric's own. The probabilities themselves do change. A threshold tuned on Decision 1, such as a cascade's escalation threshold, should be tuned again, as Google's [migration notes](https://aistudio.google.com/docs/decisions-api#calibration-migration) advise for any thresholded logic.
 
 ## How do I make it a judge?
 
@@ -53,9 +65,24 @@ grader = CriterionGrader(judge_model_config=judge)
 result = await rubric.grade(to_grade=essay, grader=grader)
 ```
 
-The whole rubric goes to the model in one request. Each criterion's vote carries the model's probabilities and a confidence, and `result.score` is the weighted score as for any other judge.
+The whole rubric goes to the model in one request. Each criterion's vote carries the model's probabilities and a confidence, and `result.score` is the weighted score as for any other judge. Because one request holds the whole rubric, the model's request limits are limits on a rubric and its submission.
 
-Before it sends an image, an audio clip, a video or a PDF, AutoRubric checks that the judge accepts that kind. Its [list of decision models](https://github.com/delip/autorubric/blob/main/src/autorubric/data/decision_models.json) gives Gemini Decision 2 the same capabilities as Decision 1 (images, audio, video and PDFs), so this `judge` grades all of them without further setup. On AutoRubric 1.8.0, which predates the model, the same check refuses media with a `ValueError` until you [declare the model's capabilities]({{ site.url }}/docs/cookbook/decision-models/#models-the-registry-does-not-list) yourself. Upgrading removes that step. The examples below use this `judge`.
+| Limit | Gemini Decision 2 | What it means for a rubric |
+|---|---|---|
+| Questions per request | [1,000](https://aistudio.google.com/docs/models/gemini-decision-2) | At most 1,000 criteria. AutoRubric [fails an item with more]({{ site.url }}/docs/cookbook/decision-models/#endpoints-limits-and-retries) without sending it. |
+| Context | [262,144 tokens](https://aistudio.google.com/docs/models/gemini-decision-2) | Covers the submission, the guidelines and every criterion together. |
+| Options per question | [2 to 255](https://aistudio.google.com/docs/models/gemini-decision-2) | A multi-choice criterion can have up to 255 options. |
+| Media sent inline | [100 MB per request, 50 MB for PDFs](https://aistudio.google.com/docs/decisions-api) | A long video has to be shortened or split before grading. |
+
+Before it sends an image, an audio clip, a video or a PDF, AutoRubric checks that the judge accepts that kind. Its [list of decision models](https://github.com/delip/autorubric/blob/main/src/autorubric/data/decision_models.json) gives Gemini Decision 2 the same capabilities as Decision 1 (images, audio, video and PDFs), so this `judge` grades all of them without further setup. On AutoRubric 1.8.0, which predates the model, the same check refuses media with a `ValueError` until you [declare the model's capabilities]({{ site.url }}/docs/cookbook/decision-models/#models-the-registry-does-not-list) yourself. Upgrading removes that step. The examples below use this `judge`, first with one kind of media at a time and then with two kinds in one submission.
+
+| Kind | Example submission | What the rubric checks |
+|---|---|---|
+| Image | [A lab report with its chart](#grading-an-image) | Labelled axes, and a description that matches the chart |
+| Audio | [A spoken answer in a language course](#grading-audio) | The language, the answer, and how clear the pronunciation is |
+| Video | [A recorded titration](#grading-a-video) | Goggles first, acid into water, no spills |
+| PDF | [A grant proposal](#grading-a-pdf) | A budget, a timeline and a plan for risks |
+| Image and audio | [A support call with the customer's screenshot](#several-kinds-in-one-submission) | The call, with the screenshot in view |
 
 ## Grading an image
 
@@ -157,7 +184,7 @@ ticket = [
 result = await rubric.grade(to_grade=ticket, grader=CriterionGrader(judge_model_config=judge))
 ```
 
-AutoRubric [sends media to Gemini inside the request]({{ site.url }}/docs/cookbook/decision-models/#endpoints-limits-and-retries). Google's [limit for inline data](https://aistudio.google.com/docs/decisions-api) is 100 MB per request, or 50 MB for PDFs, so a longer video has to be shortened or split before grading. In a [dataset file]({{ site.url }}/docs/cookbook/media-inputs/#step-6-keep-media-in-a-dataset-file), write an audio clip, a video or a PDF as `{"media": "<path>"}` and an image as `{"image": "<path>"}`, and `evaluate` grades the whole dataset with the same judge.
+AutoRubric [sends media to Gemini inside the request]({{ site.url }}/docs/cookbook/decision-models/#endpoints-limits-and-retries), so the whole submission has to fit [Google's limit for inline data](https://aistudio.google.com/docs/decisions-api) in the table above. In a [dataset file]({{ site.url }}/docs/cookbook/media-inputs/#step-6-keep-media-in-a-dataset-file), write an audio clip, a video or a PDF as `{"media": "<path>"}` and an image as `{"image": "<path>"}`, and `evaluate` grades the whole dataset with the same judge.
 
 ## Using it as the first stage of a cascade
 
@@ -190,7 +217,6 @@ print(best.threshold, best.escalation_rate)
 ## What we would check before relying on it
 
 Benchmark scores describe the benchmark's tasks, and a rubric is a task of its own. Before Gemini Decision 2 replaces a judge you trust, grade a few dozen labelled items with both and compare them with [`compute_metrics`]({{ site.url }}/docs/cookbook/judge-validation/). Google's [best practices](https://aistudio.google.com/docs/decisions-api#best-practices) for the API also say to treat input as untrusted, because user-supplied text can argue for its own classification. A submission can argue for its own grade the same way, with any judge, so test a rubric used for anything consequential against such submissions.
-
 
 ## Where to go next
 
