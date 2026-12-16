@@ -12,7 +12,7 @@ find the example for their media kind by the rail. The page stays quiet: plain p
 base code blocks, question and task headings, link cards. The author asked for the
 "What is new" section to stop reading as a wall of text, so it carries one figure (the
 Decision Index chart, annotated with the jump from Decision 1 to Decision 2) and the
-facts that were listed in prose sit in three tables. No decorative element of its own.
+facts that were listed in prose sit in three tables. A fourth table holds our own measurement of both Gemini decision models against human labels. No decorative element of its own.
 
 ## Layout
 
@@ -43,14 +43,14 @@ datetime="2026-12-16T09:30:00-05:00">December 16, 2026</time>`.
 
 **Contents rail.** As in the 1.8.0 post: `<nav class="toc"
 aria-labelledby="toc-title">` → `<details open>` → `<summary>On this page</summary>`,
-`<p class="toc-title" id="toc-title">On this page</p>`, `<ol>` of eleven links, one
+`<p class="toc-title" id="toc-title">On this page</p>`, `<ol>` of twelve links, one
 per `h2` in order, link text = heading text verbatim ("In short" first). Bordered box
 (`--bg-secondary`, radius 12px, padding `16px 20px`, `margin-bottom: 40px`) below
 1100px; plain sticky list from 1100px. Links 0.9rem/1.5 `--text-secondary`, the
 current one `--text-primary` with a 2px gold left border on a 1px `--border` rule.
 
 **Heading ids.** `in-short`, `what-is-new-in-gemini-decision-2`,
-`how-do-i-make-it-a-judge`, `grading-an-image`, `grading-audio`, `grading-a-video`,
+`how-does-it-do-on-our-own-labelled-data`, `how-do-i-make-it-a-judge`, `grading-an-image`, `grading-audio`, `grading-a-video`,
 `grading-a-pdf`, `several-kinds-in-one-submission`,
 `using-it-as-the-first-stage-of-a-cascade`, `what-we-would-check-before-relying-on-it`,
 `where-to-go-next` (lowercase, punctuation dropped, spaces to dashes).
@@ -58,7 +58,7 @@ current one `--text-primary` with a 2px gold left border on a 1px `--border` rul
 **"In short" summary** (directive). `<section class="summary callout"
 aria-labelledby="in-short">` before the first heading, holding `<h2
 class="callout-title" id="in-short">In short</h2>`, the body's first paragraph and the
-three-bullet `<ul>`, nothing else. The "We are excited…" paragraph follows outside the
+four-bullet `<ul>`, nothing else. The "We are excited…" paragraph follows outside the
 box. Base `.callout` (tinted panel, label in the top border); the post adds children
 16px apart and list `padding-left: 20px`. No side stripe.
 
@@ -120,6 +120,12 @@ nothing scrolls at 375px.
   too and is lit the same way.
 - Examples (end of "How do I make it a judge?"): links to the five example sections by
   their heading ids.
+- Our labelled data (under "How does it do on our own labelled data?"): seven columns, the change and its interval apart; numeric cells `white-space: nowrap`. An
+  alignment row cell written `--:` makes that column `class="num"` (right-aligned,
+  tabular figures) in header and body. Bold in a cell (the two changes whose interval
+  excludes zero) is `<strong>` in `--accent`. Its footnote, a paragraph starting `\* `
+  in `post.md`, renders as `<p class="table-note">` beginning with a literal `*`
+  (0.85rem/1.55, `--text-secondary`, `margin-top: 10px`).
 
 **Where to go next.** `<ul class="next wide">`, seven cards, styled as in the 1.8.0
 post: grid `repeat(auto-fit, minmax(280px, 1fr))`, gap 20px; each `<li>`
@@ -139,7 +145,7 @@ tags plus "Gemini Decision 2, gemini-decision-2, Gemini Decisions API, decision
 models, AutoRubric 1.8.1, audio, video, PDF, confidence cascade"; `article:section` =
 `decision-models`; one `article:tag` per tag. JSON-LD `@graph`: `BlogPosting`
 (`@id` …`#article`, `wordCount` = prose words of the resolved body with code fences
-and link URLs excluded (1460 at v1), `about` → the AutoRubric SoftwareApplication and a
+and link URLs excluded (2123 at v1), `about` → the AutoRubric SoftwareApplication and a
 SoftwareApplication "Gemini Decision 2" created by Google, `mentions` → Google and
 Artificial Analysis), `SoftwareApplication` AutoRubric (`@id`
 `https://autorubric.org/#software`, no version or release notes),
@@ -219,3 +225,8 @@ at device scale 1 (about 42 KB). Built from the 1.8.0 card with its badge remove
   The three-item list under "What is new" is gone (its facts are in the first table and
   the paragraph after it). Tables restyled as framed cards; the 1.8.0 post's table rules
   are kept rather than stripped.
+- v1 (2026-12-16): a new section, "How does it do on our own labelled data?", after "What
+  is new", with a seven-column table of our measurement of Gemini Decision 1 and 2 on nine
+  human-labelled datasets (numbers from `jev_experiments/results_gemini/`), a table note,
+  and a fourth "In short" bullet. The rail has twelve links.
+- v1 (2026-12-16): the "In short" labels end in colons, not periods.

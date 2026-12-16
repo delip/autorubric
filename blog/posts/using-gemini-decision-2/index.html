@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Grading text, images, audio, video and PDFs with Gemini Decision 2 — AutoRubric Blog</title>
-    <meta name="autorubric:source" content="version=1; post=sha256:34bbc0248bc465fc91c84ed2da079acfaa0ed4bd64356a97775f7febb3f5d7d5; design=sha256:8eeda49aa48c0defb2ebb3e3a88168dda2ecdeaf8a9fe2445208355a3d044bf7">
+    <meta name="autorubric:source" content="version=1; post=sha256:4a396ec1b4e14a359f0d23b578ff2b1717b16219c839194ba5de706f1a766a4b; design=sha256:9add004ceb5b7fab48d6000ca280642ae231d69bb395134b25ca9d8f31351941">
     <meta name="description" content="Google released Gemini Decision 2 on December 15. Here is how to use it as an AutoRubric judge for text, images, audio, video and PDFs.">
     <meta name="author" content="Delip Rao">
     <meta name="keywords" content="decision-models, gemini, Gemini Decision 2, gemini-decision-2, Gemini Decisions API, decision models, AutoRubric 1.8.1, audio, video, PDF, confidence cascade">
@@ -74,7 +74,7 @@
         "confidence cascade"
       ],
       "articleSection": "decision-models",
-      "wordCount": 1460,
+      "wordCount": 2123,
       "inLanguage": "en",
       "about": [
         {
@@ -342,6 +342,8 @@
         .di-chart .lead { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 1 3; }
         .di-chart .gain { fill: var(--text-primary); font-size: 16px; font-weight: 700; }
         .di-chart .gain-sub { fill: var(--text-secondary); font-size: 11.5px; }
+        .post-body .table-note { margin-top: 10px; font-size: 0.85rem; line-height: 1.55; color: var(--text-secondary); }
+        .post-body .table-wrap td strong { color: var(--accent); } .post-body .table-wrap .num { white-space: nowrap; }
         .chart-data { margin-top: 12px; font-size: 0.9rem; }
         .chart-data summary { cursor: pointer; color: var(--text-secondary); }
         .chart-data .table-wrap table { min-width: 0; }
@@ -385,6 +387,7 @@
                     <ol>
                         <li><a href="#in-short">In short</a></li>
                         <li><a href="#what-is-new-in-gemini-decision-2">What is new in Gemini Decision 2?</a></li>
+                        <li><a href="#how-does-it-do-on-our-own-labelled-data">How does it do on our own labelled data?</a></li>
                         <li><a href="#how-do-i-make-it-a-judge">How do I make it a judge?</a></li>
                         <li><a href="#grading-an-image">Grading an image</a></li>
                         <li><a href="#grading-audio">Grading audio</a></li>
@@ -406,10 +409,11 @@
                         <li><strong>What it is:</strong> A decision model that <a href="https://aistudio.google.com/docs/models/gemini-decision-2">answers up to 1,000 typed questions</a> about one input in a single pass and returns a probability for every answer. It writes no text.</li>
                         <li><strong>What it takes:</strong> <a href="https://aistudio.google.com/docs/models/gemini-decision-2">Text, images, audio, video and PDFs</a>, natively.</li>
                         <li><strong>How to use it:</strong> Install AutoRubric 1.8.1 or later and name the judge's model <code>gemini/gemini-decision-2</code>. Text and every kind of media need no other setting.</li>
+                        <li><strong>How it did on our data:</strong> On nine of our human-labelled datasets, Decision 2 matched the human labels about as often as Decision 1 on seven, clearly more often on one and clearly less often on one. It answered faster and cost slightly less.</li>
                     </ul>
                 </section>
 
-                <p>We are excited about this release. Rubric grading is the kind of task a decision model is built for, and Decision 1 already <a href="https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/#which-judges-take-audio-video-and-pdfs">took audio, video and PDFs</a>. If Decision 2's gains on <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">Google's benchmarks</a> and <a href="https://artificialanalysis.ai/decision-models/gemini-decision-2">Artificial Analysis's</a> carry over to rubrics, a judge that reads a whole rubric against a recording <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">in under a fifth of a second</a> gets more accurate <a href="https://aistudio.google.com/docs/models/gemini-decision-2#pricing">at no extra cost</a>. We have not yet measured how well Gemini Decision 2 agrees with human labels on our own datasets, so the numbers below are Google's and Artificial Analysis's.</p>
+                <p>We are excited about this release. Rubric grading is the kind of task a decision model is built for, and Decision 1 already <a href="https://autorubric.org/blog/autorubric-1-8-0-decision-models-and-media/#which-judges-take-audio-video-and-pdfs">took audio, video and PDFs</a>. If Decision 2's gains on <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">Google's benchmarks</a> and <a href="https://artificialanalysis.ai/decision-models/gemini-decision-2">Artificial Analysis's</a> carry over to rubrics, a judge that reads a whole rubric against a recording <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">in under a fifth of a second</a> gets more accurate <a href="https://aistudio.google.com/docs/models/gemini-decision-2#pricing">at no extra cost</a>. We also graded nine of our own human-labelled datasets with both Gemini decision models, and found the picture there <a href="#how-does-it-do-on-our-own-labelled-data">more mixed</a> than on the benchmarks.</p>
 
                 <h2 id="what-is-new-in-gemini-decision-2">What is new in Gemini Decision 2?</h2>
 
@@ -485,6 +489,111 @@
 </tbody></table></div>
 
                 <p>AutoRubric <a href="https://autorubric.org/docs/cookbook/decision-models/#confidence">computes each vote's confidence</a> from the probabilities, the same way for every provider, so the new confidence fields change nothing in AutoRubric's own. The probabilities themselves do change. A threshold tuned on Decision 1, such as a cascade's escalation threshold, should be tuned again, as Google's <a href="https://aistudio.google.com/docs/decisions-api#calibration-migration">migration notes</a> advise for any thresholded logic.</p>
+
+                <h2 id="how-does-it-do-on-our-own-labelled-data">How does it do on our own labelled data?</h2>
+
+                <p>We graded nine human-labelled datasets with Gemini Decision 1 and Gemini Decision 2 through AutoRubric 1.8.1. They are the datasets we use to test rubric judges. On two of them each rubric item is a yes-or-no check, and on the other seven people rated each response on a scale. Every criterion went to both models word for word, posed as in our earlier runs with other judges. Yes-or-no items were posed in AutoRubric's <a href="https://autorubric.org/docs/cookbook/decision-models/#framings">default framing</a>, and the rest as a choice among the possible answers. Running the whole set took about 6,200 requests per model. It cost $0.63 with Decision 1 and $0.60 with Decision 2, and Decision 2's median request took 0.12 s against Decision 1's 0.17 s.</p>
+
+                <p>Each number below is the share of rubric items on which the model's answer matched the human label. A label is the raters' majority for a yes-or-no item and their mean rating, rounded, for a scale. The change is Decision 2 minus Decision 1 on the items both answered, with a 95% interval from a bootstrap over the graded responses. For comparison, the last column is an LLM judge, Gemini 3.8 Flash, which we had already run on the same items.</p>
+
+                <div class="table-wrap"><table>
+<thead><tr>
+<th scope="col">Dataset</th>
+<th scope="col">What people rated</th>
+<th scope="col" class="num">Decision 1</th>
+<th scope="col" class="num">Decision 2</th>
+<th scope="col" class="num">Change</th>
+<th scope="col" class="num">95% interval</th>
+<th scope="col" class="num">Gemini 3.8 Flash</th>
+</tr></thead><tbody>
+<tr>
+<th scope="row"><a href="https://doi.org/10.1007/978-3-031-64302-6_12">RiceChem</a></th>
+<td>Chemistry answers</td>
+<td class="num">79.6</td>
+<td class="num">77.7</td>
+<td class="num">−2.0</td>
+<td class="num">−4.7 to +0.7</td>
+<td class="num">76.1</td>
+</tr>
+<tr>
+<th scope="row"><a href="https://arxiv.org/abs/2505.08775">HealthBench</a></th>
+<td>Health chatbot replies</td>
+<td class="num">73.9</td>
+<td class="num">77.3</td>
+<td class="num">+3.4</td>
+<td class="num">−0.2 to +7.1</td>
+<td class="num">79.6</td>
+</tr>
+<tr>
+<th scope="row"><a href="https://doi.org/10.1075/ijlcr.22026.cro">ELLIPSE</a>*</th>
+<td>Learner essays</td>
+<td class="num">29.3</td>
+<td class="num">21.4</td>
+<td class="num"><strong>−7.9</strong></td>
+<td class="num"><strong>−9.9 to −5.9</strong></td>
+<td class="num">29.8</td>
+</tr>
+<tr>
+<th scope="row"><a href="https://doi.org/10.18653/v1/2020.sigdial-1.28">FED</a>, turns</th>
+<td>Dialogue turns</td>
+<td class="num">67.8</td>
+<td class="num">65.3</td>
+<td class="num">−2.5</td>
+<td class="num">−6.2 to +1.2</td>
+<td class="num">65.2</td>
+</tr>
+<tr>
+<th scope="row"><a href="https://doi.org/10.18653/v1/2020.sigdial-1.28">FED</a>, dialogues</th>
+<td>Whole dialogues</td>
+<td class="num">58.4</td>
+<td class="num">57.0</td>
+<td class="num">−1.4</td>
+<td class="num">−9.0 to +6.3</td>
+<td class="num">60.5</td>
+</tr>
+<tr>
+<th scope="row"><a href="https://doi.org/10.52202/079017-0047">HelpSteer2</a></th>
+<td>Assistant replies</td>
+<td class="num">45.4</td>
+<td class="num">60.7</td>
+<td class="num"><strong>+15.3</strong></td>
+<td class="num"><strong>+9.6 to +21.2</strong></td>
+<td class="num">55.4</td>
+</tr>
+<tr>
+<th scope="row"><a href="https://aclanthology.org/2025.coling-main.588/">LFQA</a>*</th>
+<td>ELI5 answers</td>
+<td class="num">65.8</td>
+<td class="num">65.8</td>
+<td class="num">0.0</td>
+<td class="num">−3.6 to +3.6</td>
+<td class="num">67.4</td>
+</tr>
+<tr>
+<th scope="row"><a href="https://doi.org/10.18653/v1/2020.acl-main.64">USR</a>, Topical-Chat</th>
+<td>Dialogue replies</td>
+<td class="num">67.8</td>
+<td class="num">70.0</td>
+<td class="num">+2.2</td>
+<td class="num">−1.4 to +5.6</td>
+<td class="num">70.7</td>
+</tr>
+<tr>
+<th scope="row"><a href="https://doi.org/10.18653/v1/2020.acl-main.64">USR</a>, PersonaChat</th>
+<td>Dialogue replies</td>
+<td class="num">73.0</td>
+<td class="num">72.3</td>
+<td class="num">−0.7</td>
+<td class="num">−4.0 to +2.7</td>
+<td class="num">74.3</td>
+</tr>
+</tbody></table></div>
+
+                <p class="table-note">* ELLIPSE's and LFQA's scale labels are longer than the <a href="https://autorubric.org/docs/cookbook/decision-models/#endpoints-limits-and-retries">128 characters</a> Gemini allows for a choice option, so AutoRubric refuses to pose them as a choice. We graded those two with <code>ordinal_framing="score"</code>, which <a href="https://autorubric.org/docs/cookbook/decision-models/#endpoints-limits-and-retries">Gemini takes up to 255 levels for</a>.</p>
+
+                <p>Decision 2 was not more accurate than Decision 1 across the board. Its clearest gain was 15 points on HelpSteer2, where Decision 1 had been weakest. That brings it level with a baseline from our earlier study that always guesses each criterion's most common rating and scores 60% on this sample, so the gain says more about Decision 1's trouble with HelpSteer2 than about a strength of Decision 2. On ELLIPSE's essays it lost 8 points. On the other seven datasets the interval includes zero, and HealthBench's +3.4 is the nearest to a gain. Beside the LLM judge, Decision 2 was within 3.5 points on seven datasets, 5 points ahead on HelpSteer2 and 8 points behind on ELLIPSE.</p>
+
+                <p>So the 13 points Decision 2 gained on the Decision Index did not show up evenly in rubric grading on our data. We think the faster requests are the most dependable gain for now. Whether the accuracy improves depends on the rubric, and a labelled sample of your own is the way to find out.</p>
 
                 <h2 id="how-do-i-make-it-a-judge">How do I make it a judge?</h2>
 
@@ -686,7 +795,7 @@
 
                 <h2 id="what-we-would-check-before-relying-on-it">What we would check before relying on it</h2>
 
-                <p>Benchmark scores describe the benchmark's tasks, and a rubric is a task of its own. Before Gemini Decision 2 replaces a judge you trust, grade a few dozen labelled items with both and compare them with <a href="https://autorubric.org/docs/cookbook/judge-validation/"><code>compute_metrics</code></a>. Google's <a href="https://aistudio.google.com/docs/decisions-api#best-practices">best practices</a> for the API also say to treat input as untrusted, because user-supplied text can argue for its own classification. A submission can argue for its own grade the same way, with any judge, so test a rubric used for anything consequential against such submissions.</p>
+                <p>Benchmark scores describe the benchmark's tasks, and a rubric is a task of its own, as our own results above show. Before Gemini Decision 2 replaces a judge you trust, grade a few dozen labelled items with both and compare them with <a href="https://autorubric.org/docs/cookbook/judge-validation/"><code>compute_metrics</code></a>. Google's <a href="https://aistudio.google.com/docs/decisions-api#best-practices">best practices</a> for the API also say to treat input as untrusted, because user-supplied text can argue for its own classification. A submission can argue for its own grade the same way, with any judge, so test a rubric used for anything consequential against such submissions.</p>
 
                 <h2 id="where-to-go-next">Where to go next</h2>
 
