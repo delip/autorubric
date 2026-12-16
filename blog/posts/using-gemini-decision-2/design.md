@@ -120,12 +120,34 @@ nothing scrolls at 375px.
   too and is lit the same way.
 - Examples (end of "How do I make it a judge?"): links to the five example sections by
   their heading ids.
-- Our labelled data (under "How does it do on our own labelled data?"): seven columns, the change and its interval apart; numeric cells `white-space: nowrap`. An
-  alignment row cell written `--:` makes that column `class="num"` (right-aligned,
-  tabular figures) in header and body. Bold in a cell (the two changes whose interval
-  excludes zero) is `<strong>` in `--accent`. Its footnote, a paragraph starting `\* `
-  in `post.md`, renders as `<p class="table-note">` beginning with a literal `*`
-  (0.85rem/1.55, `--text-secondary`, `margin-top: 10px`).
+- Our labelled data: no longer a table (see *Agreement figure*). A `--:` alignment cell
+  still makes a column `class="num"`, numeric cells `white-space: nowrap`, and a paragraph
+  starting `\* ` still renders as `<p class="table-note">`; no table in the post uses
+  them now.
+
+**Agreement figure** (directive "dumbbell chart"; the paragraph after it is its caption).
+`<figure class="di-figure ag-figure">` with the same `.chart-frame`, figcaption and a
+`<details class="chart-data">` "The numbers as a table" (Dataset, Decision 1, Decision 2,
+Change, 95% interval; `.num` columns). Data: our measurement in
+`jev_experiments/results_gemini/`, each dataset's two accuracies and the paired change on
+the items both models answered: RiceChem 79.6/77.7 (−2.0, −4.7 to +0.7), HealthBench
+73.9/77.3 (+3.4, −0.2 to +7.1), ELLIPSE* 29.3/21.4 (−7.9, −9.9 to −5.9), FED turns
+67.8/65.3 (−2.5, −6.2 to +1.2), FED dialogues 58.4/57.0 (−1.4, −9.0 to +6.3), HelpSteer2
+45.4/60.7 (+15.3, +9.6 to +21.2), LFQA* 65.8/65.8 (0.0, −3.6 to +3.6), USR Topical-Chat
+67.8/70.0 (+2.2, −1.4 to +5.6), USR PersonaChat 73.0/72.3 (−0.7, −4.0 to +2.7).
+
+- Form: a dumbbell per dataset on a 20–80% axis (position, not length, so it need not
+  start at 0); gridlines every 10 (every 20 narrow); axis title "% of items matching the
+  human label". Decision 1 dot `#3f8fe0`, Decision 2 dot `#c98d0c` (the Decision Index
+  figure's validated pair), r 6 with a 2px `--bg-secondary` ring so equal values stay
+  visible (LFQA); a 2px `#6e7681` line joins them. Legend top left ("Decision 1",
+  "Decision 2"), "Change" header top right, the signed change right-aligned per row.
+- Rows whose interval excludes zero (ELLIPSE, HelpSteer2): name and change
+  `--text-primary` 600; the rest `--text-secondary`.
+- Two SVGs as for the Decision Index figure: `.ag-wide` (viewBox 720, names right-aligned
+  before x 170, plot 170–600) above 599px, `.ag-narrow` (viewBox 340, name above its
+  dumbbell) at ≤599px; ids suffixed `-w`/`-n`; each row a `<g>` with a native `<title>`
+  giving both values, the change and its interval, and a full-width hit rect.
 
 **Where to go next.** `<ul class="next wide">`, seven cards, styled as in the 1.8.0
 post: grid `repeat(auto-fit, minmax(280px, 1fr))`, gap 20px; each `<li>`
@@ -145,14 +167,17 @@ tags plus "Gemini Decision 2, gemini-decision-2, Gemini Decisions API, decision
 models, AutoRubric 1.8.1, audio, video, PDF, confidence cascade"; `article:section` =
 `decision-models`; one `article:tag` per tag. JSON-LD `@graph`: `BlogPosting`
 (`@id` …`#article`, `wordCount` = prose words of the resolved body with code fences
-and link URLs excluded (2123 at v1), `about` → the AutoRubric SoftwareApplication and a
+and link URLs excluded (1781 at v1), `about` → the AutoRubric SoftwareApplication and a
 SoftwareApplication "Gemini Decision 2" created by Google, `mentions` → Google and
 Artificial Analysis), `SoftwareApplication` AutoRubric (`@id`
 `https://autorubric.org/#software`, no version or release notes),
 `BreadcrumbList`. No FAQPage node.
 
 **Interface text added** (not in `post.md`): "On this page" (summary and rail title);
-the chart's text alternatives (title "Artificial Analysis Decision Index v2.1, decision
+the agreement figure's title "Agreement with human labels, Gemini Decision 1 and
+Decision 2, nine datasets", its description, legend ("Decision 1", "Decision 2"),
+"Change", axis title "% of items matching the human label", "The numbers as a table" and
+its headers; the Decision Index chart's text alternatives (title "Artificial Analysis Decision Index v2.1, decision
 models"; description: bars highest first on 0–100, Decision 2 at 79 tied with GLiDE
 v1.3 for the top score shown, Decision 1 at 66, 13 points lower, lowest 58), its
 annotation ("+13 points", "Decision 1 to 2", "+13", "points"), axis title "Decision
@@ -230,3 +255,7 @@ at device scale 1 (about 42 KB). Built from the 1.8.0 card with its badge remove
   human-labelled datasets (numbers from `jev_experiments/results_gemini/`), a table note,
   and a fourth "In short" bullet. The rail has twelve links.
 - v1 (2026-12-16): the "In short" labels end in colons, not periods.
+- v1 (2026-12-16): at the author's request the results section is shorter and framed
+  around how strong Decision 1 already is; its table became the agreement figure (a
+  dumbbell chart with the numbers in a `<details>` table), and the Gemini 3.8 Flash
+  comparison is one sentence. The intro and "In short" bullet were reworded to match.

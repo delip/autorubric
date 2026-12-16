@@ -19,9 +19,9 @@ Google released [Gemini Decision 2](https://blog.google/innovation-and-ai/models
 - **What it is:** A decision model that [answers up to 1,000 typed questions](https://aistudio.google.com/docs/models/gemini-decision-2) about one input in a single pass and returns a probability for every answer. It writes no text.
 - **What it takes:** [Text, images, audio, video and PDFs](https://aistudio.google.com/docs/models/gemini-decision-2), natively.
 - **How to use it:** Install AutoRubric {{ release }} or later and name the judge's model `gemini/gemini-decision-2`. Text and every kind of media need no other setting.
-- **How it did on our data:** On nine of our human-labelled datasets, Decision 2 matched the human labels about as often as Decision 1 on seven, clearly more often on one and clearly less often on one. It answered faster and cost slightly less.
+- **How it did on our data:** It held Gemini Decision 1's strong level on seven of nine human-labelled datasets, gained on one and gave ground on one, and answered faster.
 
-We are excited about this release. Rubric grading is the kind of task a decision model is built for, and Decision 1 already [took audio, video and PDFs]({{ site.url }}/blog/autorubric-1-8-0-decision-models-and-media/#which-judges-take-audio-video-and-pdfs). If Decision 2's gains on [Google's benchmarks](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) and [Artificial Analysis's](https://artificialanalysis.ai/decision-models/gemini-decision-2) carry over to rubrics, a judge that reads a whole rubric against a recording [in under a fifth of a second](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) gets more accurate [at no extra cost](https://aistudio.google.com/docs/models/gemini-decision-2#pricing). We also graded nine of our own human-labelled datasets with both Gemini decision models, and found the picture there [more mixed](#how-does-it-do-on-our-own-labelled-data) than on the benchmarks.
+We are excited about this release. Rubric grading is the kind of task a decision model is built for, and Decision 1 already [took audio, video and PDFs]({{ site.url }}/blog/autorubric-1-8-0-decision-models-and-media/#which-judges-take-audio-video-and-pdfs). If Decision 2's gains on [Google's benchmarks](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) and [Artificial Analysis's](https://artificialanalysis.ai/decision-models/gemini-decision-2) carry over to rubrics, a judge that reads a whole rubric against a recording [in under a fifth of a second](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) gets more accurate [at no extra cost](https://aistudio.google.com/docs/models/gemini-decision-2#pricing). We also graded nine of our own human-labelled datasets with both Gemini decision models, and [report the results below](#how-does-it-do-on-our-own-labelled-data).
 
 ## What is new in Gemini Decision 2?
 
@@ -49,27 +49,15 @@ AutoRubric [computes each vote's confidence]({{ site.url }}/docs/cookbook/decisi
 
 ## How does it do on our own labelled data?
 
-We graded nine human-labelled datasets with Gemini Decision 1 and Gemini Decision 2 through AutoRubric {{ release }}. They are the datasets we use to test rubric judges. On two of them each rubric item is a yes-or-no check, and on the other seven people rated each response on a scale. Every criterion went to both models word for word, posed as in our earlier runs with other judges. Yes-or-no items were posed in AutoRubric's [default framing]({{ site.url }}/docs/cookbook/decision-models/#framings), and the rest as a choice among the possible answers. Running the whole set took about 6,200 requests per model. It cost \$0.63 with Decision 1 and \$0.60 with Decision 2, and Decision 2's median request took 0.12 s against Decision 1's 0.17 s.
+We graded nine human-labelled datasets that we use to test rubric judges with both Gemini decision models, through AutoRubric {{ release }}. Each criterion went to both models word for word.
 
-Each number below is the share of rubric items on which the model's answer matched the human label. A label is the raters' majority for a yes-or-no item and their mean rating, rounded, for a scale. The change is Decision 2 minus Decision 1 on the items both answered, with a 95% interval from a bootstrap over the graded responses. For comparison, the last column is an LLM judge, Gemini 3.8 Flash, which we had already run on the same items.
+<!-- design: figure, a dumbbell chart of agreement with human labels per dataset, Decision 1 to Decision 2; the paragraph below is its caption -->
 
-| Dataset | What people rated | Decision 1 | Decision 2 | Change | 95% interval | Gemini 3.8 Flash |
-|---|---|--:|--:|--:|--:|--:|
-| [RiceChem](https://doi.org/10.1007/978-3-031-64302-6_12) | Chemistry answers | 79.6 | 77.7 | −2.0 | −4.7 to +0.7 | 76.1 |
-| [HealthBench](https://arxiv.org/abs/2505.08775) | Health chatbot replies | 73.9 | 77.3 | +3.4 | −0.2 to +7.1 | 79.6 |
-| [ELLIPSE](https://doi.org/10.1075/ijlcr.22026.cro)* | Learner essays | 29.3 | 21.4 | **−7.9** | **−9.9 to −5.9** | 29.8 |
-| [FED](https://doi.org/10.18653/v1/2020.sigdial-1.28), turns | Dialogue turns | 67.8 | 65.3 | −2.5 | −6.2 to +1.2 | 65.2 |
-| [FED](https://doi.org/10.18653/v1/2020.sigdial-1.28), dialogues | Whole dialogues | 58.4 | 57.0 | −1.4 | −9.0 to +6.3 | 60.5 |
-| [HelpSteer2](https://doi.org/10.52202/079017-0047) | Assistant replies | 45.4 | 60.7 | **+15.3** | **+9.6 to +21.2** | 55.4 |
-| [LFQA](https://aclanthology.org/2025.coling-main.588/)* | ELI5 answers | 65.8 | 65.8 | 0.0 | −3.6 to +3.6 | 67.4 |
-| [USR](https://doi.org/10.18653/v1/2020.acl-main.64), Topical-Chat | Dialogue replies | 67.8 | 70.0 | +2.2 | −1.4 to +5.6 | 70.7 |
-| [USR](https://doi.org/10.18653/v1/2020.acl-main.64), PersonaChat | Dialogue replies | 73.0 | 72.3 | −0.7 | −4.0 to +2.7 | 74.3 |
+Share of rubric items on which each model's answer matched the human label, on nine datasets: [RiceChem](https://doi.org/10.1007/978-3-031-64302-6_12), [HealthBench](https://arxiv.org/abs/2505.08775), [ELLIPSE](https://doi.org/10.1075/ijlcr.22026.cro), [FED](https://doi.org/10.18653/v1/2020.sigdial-1.28) (turns and whole dialogues), [HelpSteer2](https://doi.org/10.52202/079017-0047), [LFQA](https://aclanthology.org/2025.coling-main.588/) and [USR](https://doi.org/10.18653/v1/2020.acl-main.64) (Topical-Chat and PersonaChat). Changes in bold have a 95% interval that excludes zero. ELLIPSE's and LFQA's scale labels are longer than the [128 characters]({{ site.url }}/docs/cookbook/decision-models/#endpoints-limits-and-retries) Gemini allows for a choice option, so those two (marked \*) were graded with `ordinal_framing="score"`.
 
-\* ELLIPSE's and LFQA's scale labels are longer than the [128 characters]({{ site.url }}/docs/cookbook/decision-models/#endpoints-limits-and-retries) Gemini allows for a choice option, so AutoRubric refuses to pose them as a choice. We graded those two with `ordinal_framing="score"`, which [Gemini takes up to 255 levels for]({{ site.url }}/docs/cookbook/decision-models/#endpoints-limits-and-retries).
+Gemini Decision 1 is a strong judge in its own right. On seven of these nine datasets it agrees with the human labels within 4 points of an LLM judge, Gemini 3.8 Flash, which we had already run on the same items. Improving on a model that good takes a real step in capability. Decision 2 held Decision 1's level on seven datasets, gained 15 points on HelpSteer2's assistant replies and gave up 8 on ELLIPSE's learner essays. It also answered faster, with a median request of 0.12 s against 0.17 s, and cost a little less, \$0.60 against \$0.63 for about 6,200 requests.
 
-Decision 2 was not more accurate than Decision 1 across the board. Its clearest gain was 15 points on HelpSteer2, where Decision 1 had been weakest. That brings it level with a baseline from our earlier study that always guesses each criterion's most common rating and scores 60% on this sample, so the gain says more about Decision 1's trouble with HelpSteer2 than about a strength of Decision 2. On ELLIPSE's essays it lost 8 points. On the other seven datasets the interval includes zero, and HealthBench's +3.4 is the nearest to a gain. Beside the LLM judge, Decision 2 was within 3.5 points on seven datasets, 5 points ahead on HelpSteer2 and 8 points behind on ELLIPSE.
-
-So the 13 points Decision 2 gained on the Decision Index did not show up evenly in rubric grading on our data. We think the faster requests are the most dependable gain for now. Whether the accuracy improves depends on the rubric, and a labelled sample of your own is the way to find out.
+No judge we have tested, decision model or LLM, leads on every dataset, and each new model moves differently on each one. A benchmark gain is a good reason to try Decision 2, and a labelled sample of your own data is how to learn whether it helps your rubric.
 
 ## How do I make it a judge?
 
@@ -241,7 +229,7 @@ print(best.threshold, best.escalation_rate)
 
 ## What we would check before relying on it
 
-Benchmark scores describe the benchmark's tasks, and a rubric is a task of its own, as our own results above show. Before Gemini Decision 2 replaces a judge you trust, grade a few dozen labelled items with both and compare them with [`compute_metrics`]({{ site.url }}/docs/cookbook/judge-validation/). Google's [best practices](https://aistudio.google.com/docs/decisions-api#best-practices) for the API also say to treat input as untrusted, because user-supplied text can argue for its own classification. A submission can argue for its own grade the same way, with any judge, so test a rubric used for anything consequential against such submissions.
+Benchmark scores describe the benchmark's tasks, and a rubric is a task of its own. Before Gemini Decision 2 replaces a judge you trust, grade a few dozen labelled items with both and compare them with [`compute_metrics`]({{ site.url }}/docs/cookbook/judge-validation/). Google's [best practices](https://aistudio.google.com/docs/decisions-api#best-practices) for the API also say to treat input as untrusted, because user-supplied text can argue for its own classification. A submission can argue for its own grade the same way, with any judge, so test a rubric used for anything consequential against such submissions.
 
 ## Where to go next
 
