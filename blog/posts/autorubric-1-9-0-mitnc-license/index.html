@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoRubric 1.9.0: a new license — AutoRubric Blog</title>
+    <meta name="autorubric:source" content="version=1; post=sha256:fdf8bd6debcb6fa4161583cd814db4aae652431ab2d79a852ef746b53d854a44; design=sha256:a792055633080bdd4a35214afbbbeca874782dbb3c166242eff3765b81993ad2">
+    <meta name="description" content="From 1.9.0, AutoRubric is licensed under MITNC-1.0, which gives MIT-style terms to everyone except Anthropic. The code is the same as in 1.8.1.">
+    <meta name="author" content="Delip Rao">
+    <meta name="keywords" content="release, license, AutoRubric 1.9.0, MITNC-1.0, MIT + NO CLAUDE License, software license, source-available, Anthropic, Claude Code">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/">
+    <link rel="alternate" type="text/markdown" href="https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/index.md">
+    <link rel="alternate" type="application/atom+xml" title="AutoRubric Blog" href="/blog/feed.xml">
+
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="AutoRubric">
+    <meta property="og:title" content="AutoRubric 1.9.0: a new license">
+    <meta property="og:description" content="From 1.9.0, AutoRubric is licensed under MITNC-1.0, which gives MIT-style terms to everyone except Anthropic. The code is the same as in 1.8.1.">
+    <meta property="og:url" content="https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/">
+    <meta property="og:image" content="https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The AutoRubric wordmark, a v1.9.0 badge and “New license MITNC-1.0” in large type, beside four stacked bars, each ending in a gold dot.">
+    <meta property="article:published_time" content="2026-12-19T15:00:00-05:00">
+    <meta property="article:modified_time" content="2026-12-19T15:00:00-05:00">
+    <meta property="article:author" content="Delip Rao">
+    <meta property="article:section" content="release">
+    <meta property="article:tag" content="release">
+    <meta property="article:tag" content="license">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="AutoRubric 1.9.0: a new license">
+    <meta name="twitter:description" content="From 1.9.0, AutoRubric is licensed under MITNC-1.0, which gives MIT-style terms to everyone except Anthropic. The code is the same as in 1.8.1.">
+    <meta name="twitter:image" content="https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/card.png">
+    <meta name="twitter:image:alt" content="The AutoRubric wordmark, a v1.9.0 badge and “New license MITNC-1.0” in large type, beside four stacked bars, each ending in a gold dot.">
+
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/#article",
+      "headline": "AutoRubric 1.9.0: a new license",
+      "description": "From 1.9.0, AutoRubric is licensed under MITNC-1.0, which gives MIT-style terms to everyone except Anthropic. The code is the same as in 1.8.1.",
+      "url": "https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/",
+      "mainEntityOfPage": "https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/",
+      "datePublished": "2026-12-19T15:00:00-05:00",
+      "dateModified": "2026-12-19T15:00:00-05:00",
+      "author": [
+        {
+          "@type": "Person",
+          "name": "Delip Rao"
+        }
+      ],
+      "publisher": {
+        "@type": "Organization",
+        "name": "AutoRubric",
+        "url": "https://autorubric.org/"
+      },
+      "image": "https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/card.png",
+      "keywords": [
+        "release",
+        "license",
+        "AutoRubric 1.9.0",
+        "MITNC-1.0",
+        "MIT + NO CLAUDE License",
+        "software license",
+        "source-available",
+        "Anthropic",
+        "Claude Code"
+      ],
+      "articleSection": "release",
+      "wordCount": 755,
+      "inLanguage": "en",
+      "about": [
+        {
+          "@id": "https://autorubric.org/#software"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "MIT + NO CLAUDE License (MITNC-1.0)",
+          "url": "https://github.com/the-shop/mitnc"
+        }
+      ],
+      "mentions": [
+        {
+          "@type": "Organization",
+          "name": "Anthropic"
+        }
+      ],
+      "isPartOf": {
+        "@type": "Blog",
+        "name": "AutoRubric Blog",
+        "url": "https://autorubric.org/blog/"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://autorubric.org/#software",
+      "name": "AutoRubric",
+      "softwareVersion": "1.9.0",
+      "license": "https://github.com/delip/autorubric/blob/main/LICENSE",
+      "url": "https://autorubric.org/",
+      "applicationCategory": "DeveloperApplication",
+      "releaseNotes": "https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "AutoRubric",
+          "item": "https://autorubric.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Blog",
+          "item": "https://autorubric.org/blog/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "AutoRubric 1.9.0: a new license",
+          "item": "https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/blog/assets/base.css">
+
+    <style>
+        /* ---- Layout: one column; a sticky contents rail from 1100px ---- */
+        .post-layout { padding-bottom: 80px; }
+        .post-head { padding: 80px 0 40px; }
+
+        .post-body.prose { max-width: none; padding-bottom: 0; }
+        .post-body > * { max-width: var(--measure); }
+        .post-body > .wide,
+        .post-body > .code-block,
+        .post-body > .table-wrap { max-width: 960px; }
+        .post-body h2, .post-body h3 { scroll-margin-top: 24px; }
+
+        @media (min-width: 1100px) {
+            .post-layout {
+                display: grid;
+                grid-template-columns: 220px minmax(0, 1fr);
+                column-gap: 60px;
+                align-items: start;
+            }
+            .post-head { grid-column: 2; grid-row: 1; }
+            .toc { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 24px; margin-top: 80px; }
+            .post-body { grid-column: 2; grid-row: 2; }
+        }
+
+        /* ---- Post head ---- */
+        .post-head .eyebrow { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+        .post-head .eyebrow a:hover { color: var(--accent-hover); }
+        .post-head h1 { max-width: 800px; }
+        .post-head h1 .accent { display: block; color: var(--accent); }
+        .release-line {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 16px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+        .version {
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            color: var(--accent);
+            padding: 4px 10px;
+            border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+            background: color-mix(in srgb, var(--accent) 10%, transparent);
+            border-radius: 8px;
+        }
+
+        /* ---- Contents rail ---- */
+        .toc details {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 40px;
+        }
+        .toc summary {
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .toc .toc-title {
+            display: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+        .toc ol { list-style: none; margin-top: 16px; border-left: 1px solid var(--border); }
+        .toc li + li { margin-top: 8px; }
+        .toc a {
+            display: block;
+            margin-left: -1px;
+            padding: 0 0 0 16px;
+            border-left: 2px solid transparent;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.2s, border-color 0.2s;
+        }
+        .toc a:hover { color: var(--text-primary); }
+        .toc a[aria-current="location"] { color: var(--text-primary); border-left-color: var(--accent); }
+        @media (min-width: 1100px) {
+            .toc details { background: none; border: 0; border-radius: 0; padding: 0; margin: 0; }
+            .toc summary { display: none; }
+            .toc .toc-title { display: block; }
+            .toc ol { margin-top: 0; }
+        }
+
+        /* ---- "In this release" summary ---- */
+        .summary > * + * { margin-top: 16px; }
+        .summary ul { padding-left: 20px; }
+
+        /* ---- Code ---- */
+        .code-block .code-label { margin-bottom: 10px; }
+        .copy-code[data-state="copied"] { color: var(--accent); border-color: var(--accent); }
+
+
+        /* ---- Next steps, tags ---- */
+        .next {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .prose ul.next { padding-left: 0; }
+        .prose .next > li + li { margin-top: 0; }
+        .next li {
+            position: relative;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px 24px;
+            font-size: 0.9rem;
+            line-height: 1.55;
+            color: var(--text-secondary);
+            transition: border-color 0.2s;
+        }
+        .next li:hover { border-color: var(--text-secondary); }
+        .prose .next a {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+        .prose .next a::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+        .prose .next a:hover { color: var(--accent); }
+        .prose .next a:focus-visible { outline: none; }
+        .prose .next a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        .post-foot {
+            margin-top: 60px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+            max-width: 960px;
+        }
+
+        @media (max-width: 768px) {
+            .post-head { padding: 50px 0 32px; }
+            .code-block { padding: 20px 16px; }
+            .code-block .copy-code { top: 12px; right: 12px; }
+        }
+    </style>
+</head>
+
+<body>
+    <a href="#main" class="skip-link">Skip to content</a>
+    <!-- blog:header:start current=/blog/ -->
+    <header>
+        <div class="container">
+            <a href="/" class="logo">AutoRubric</a>
+            <nav>
+                <a href="/blog/" aria-current="page">Blog</a>
+                <a href="/docs/">Docs</a>
+                <a href="/docs/cookbook/">Cookbook</a>
+                <a href="/research/">Research</a>
+                <a href="https://github.com/delip/autorubric">GitHub</a>
+                <a href="https://pypi.org/project/autorubric/">PyPI</a>
+            </nav>
+        </div>
+    </header>
+    <!-- blog:header:end -->
+
+    <main id="main">
+        <article class="container post-layout">
+            <header class="post-head">
+                <p class="eyebrow">
+                    <a href="/blog/tags/release/">release</a>
+                    <a href="/blog/tags/license/">license</a>
+                </p>
+                <h1>AutoRubric 1.9.0: <span class="accent">a new license</span></h1>
+                <p class="release-line"><span class="version">v1.9.0</span></p>
+                <p class="dek">From 1.9.0, AutoRubric is licensed under MITNC-1.0, which gives MIT-style terms to everyone except Anthropic. The code is the same as in 1.8.1.</p>
+                <p class="post-meta">Delip Rao &middot; <time datetime="2026-12-19T15:00:00-05:00">December 19, 2026</time></p>
+            </header>
+
+            <nav class="toc" aria-labelledby="toc-title">
+                <details open>
+                    <summary>On this page</summary>
+                    <p class="toc-title" id="toc-title">On this page</p>
+                    <ol>
+                        <li><a href="#in-this-release">In this release</a></li>
+                        <li><a href="#what-does-the-license-say">What does the license say?</a></li>
+                        <li><a href="#why-did-we-adopt-it">Why did we adopt it?</a></li>
+                        <li><a href="#can-i-still-use-autorubric-with-claude-code-or-claude-models">Can I still use AutoRubric with Claude Code or Claude models?</a></li>
+                        <li><a href="#what-stays-the-same">What stays the same?</a></li>
+                        <li><a href="#where-to-go-next">Where to go next</a></li>
+                    </ol>
+                </details>
+            </nav>
+
+            <div class="post-body prose">
+                <section class="summary callout" aria-labelledby="in-this-release">
+                    <h2 class="callout-title" id="in-this-release">In this release</h2>
+                    <p>AutoRubric 1.9.0 changes the license and nothing else. From this release on, AutoRubric is distributed under the <a href="https://github.com/the-shop/mitnc">MIT + NO CLAUDE License</a> (<code>MITNC-1.0</code>), which gives everyone except Anthropic, PBC the permissions of the MIT License. The code is the same as in 1.8.1.</p>
+                </section>
+
+                <div class="code-block hl"><span class="code-label">Shell</span><pre><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>autorubric</code></pre></div>
+
+                <h2 id="what-does-the-license-say">What does the license say?</h2>
+
+                <p>MITNC-1.0 was <a href="https://x.com/lotar_vk/status/2134281643808760076">announced by Mladen Lotar</a>, and its text lives in the <a href="https://github.com/the-shop/mitnc">the-shop/mitnc</a> repository. It starts from the MIT License. You may use, copy, modify, publish, distribute, sublicense and sell AutoRubric, provided the copyright notice and the license text stay with every copy.</p>
+
+                <p>It then adds one section, which excludes Anthropic. The excluded parties are Anthropic, PBC and its affiliates, people acting on Anthropic's behalf, and the crawlers, training and evaluation pipelines, models and products that Anthropic operates. They receive no rights to AutoRubric's code, documentation or prompts, and that includes any right to train or evaluate models on them. The exclusion travels with the software. A redistribution or a derivative work must keep it, and a licensee may not knowingly pass AutoRubric on to Anthropic. The <a href="https://github.com/delip/autorubric/blob/main/LICENSE"><code>LICENSE</code></a> file has the full text.</p>
+
+                <p>A license that names one organization is not an open-source license under the <a href="https://opensource.org/osd">Open Source Definition</a>, whose fifth clause forbids discrimination against persons or groups. From 1.9.0, AutoRubric is source-available. The source stays public, and everyone but Anthropic keeps MIT-style terms. The package metadata now declares the license as <code>LicenseRef-MITNC-1.0</code> and no longer carries the "OSI Approved" classifier, so a license scanner will report a custom license.</p>
+
+                <h2 id="why-did-we-adopt-it">Why did we adopt it?</h2>
+
+                <p>On December 18, Anthropic <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research">announced</a> that, starting with its next Opus model, Claude will block work on LLM pretraining for all users. The blocks cover pretraining data, tokenizers, model architectures, optimizers and scaling, at every model size. Anthropic also said that since Claude Fable 5.2 it has trained its public models so that they do not advance much beyond Claude Opus 5.5 at LLM research and development. Its internal research models have neither limit. Anthropic's stated reason is that it can guard, test and slow down its own discoveries in a way it cannot for a released model.</p>
+
+                <p>We disagree with where this leaves everyone outside Anthropic. AutoRubric is research software, written in public, and evaluating models is part of how models get better. Under the MIT License, Anthropic could use AutoRubric's code, prompts and documentation for any purpose, including work on the internal models it keeps unrestricted. We do not think public work should keep flowing to a lab that limits what the public may research with its models.</p>
+
+                <p>MITNC-1.0 is the smallest change to our license that says so. Every other user has the rights they had under the MIT License.</p>
+
+                <h2 id="can-i-still-use-autorubric-with-claude-code-or-claude-models">Can I still use AutoRubric with Claude Code or Claude models?</h2>
+
+                <p>Yes. The license limits what Anthropic may do with AutoRubric. It does not limit which tools you use. <a href="https://github.com/delip/autorubric/blob/main/LICENSE">Section 2(c)</a> says the exclusion does not restrict an independent licensee from using the work with tools and services of their own choosing, for their own purposes. If you use Claude Code or another Anthropic agent, you can keep working on a project that depends on AutoRubric, and the agent can read and edit AutoRubric's source in your checkout. The same section adds that such use gives Anthropic no license to retain, train on or evaluate on AutoRubric.</p>
+
+                <p>The library itself has not changed either. Claude models remain available as LLM judges, and the requests, prompts and cache keys are the same as in 1.8.1.</p>
+
+                <p>We still encourage you to move away from Anthropic's agents, for the reason given above. Alternatives such as <a href="https://pi.dev">Pi</a>, <a href="https://opencode.ai">OpenCode</a> and <a href="https://antigravity.google">Antigravity</a> do the same job.</p>
+
+                <p>We are not lawyers, and this post is not legal advice. If license terms matter to your organization, read <code>LICENSE</code> with counsel.</p>
+
+                <h2 id="what-stays-the-same">What stays the same?</h2>
+
+                <ul>
+                    <li><strong>Earlier releases.</strong> Every release up to and including 1.8.1 was published under the MIT License and stays under it. Pin <code>autorubric&lt;1.9</code> if you need MIT terms.</li>
+                    <li><strong>The upstream code.</strong> AutoRubric is a hard fork of <code>rubric</code> v1.2.8. The portions that come from it remain under the MIT License of The LLM Data Company, whose notice is kept at the end of <code>LICENSE</code>.</li>
+                    <li><strong>The API.</strong> 1.9.0 has no code changes, so nothing in your code needs to change to upgrade.</li>
+                </ul>
+
+                <h2 id="where-to-go-next">Where to go next</h2>
+
+                <ul class="next wide">
+                    <li><a href="https://github.com/delip/autorubric/blob/main/LICENSE"><code>LICENSE</code></a>, the full text that applies to AutoRubric</li>
+                    <li><a href="https://github.com/the-shop/mitnc">MITNC-1.0</a>, the license's own repository and how to apply it to a project</li>
+                    <li><a href="https://www.anthropic.com/news/expanding-safeguards-ai-research">Expanding our safeguards on AI research</a>, Anthropic's announcement</li>
+                    <li><a href="https://autorubric.org/blog/autorubric-1-8-1-gemini-decision-2/">AutoRubric 1.8.1</a>, the previous release, with the same code</li>
+                </ul>
+
+                <nav class="post-foot wide" aria-label="Tags">
+                    <ul class="tags">
+                        <li><a class="tag" href="/blog/tags/release/">release</a></li>
+                        <li><a class="tag" href="/blog/tags/license/">license</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </article>
+    </main>
+
+    <!-- blog:footer:start -->
+    <footer>
+        <div class="container">
+            <p>&copy; <span data-year>2026</span> Delip Rao. MITNC-1.0 License.</p>
+            <div class="footer-links">
+                <a href="https://github.com/delip/autorubric">GitHub</a>
+                <a href="https://pypi.org/project/autorubric/">PyPI</a>
+                <a href="/blog/">Blog</a>
+                <a href="/blog/feed.xml">Feed</a>
+                <a href="/docs/">Docs</a>
+            </div>
+        </div>
+    </footer>
+    <script>
+        document.querySelectorAll('[data-year]').forEach(function (el) {
+            el.textContent = new Date().getFullYear();
+        });
+    </script>
+    <!-- blog:footer:end -->
+
+    <script>
+        (function () {
+            // Copy buttons on code blocks. Without the Clipboard API (or without
+            // JavaScript) there is no button; the code is plain selectable text.
+            if (navigator.clipboard && window.isSecureContext) {
+                document.querySelectorAll('.code-block').forEach(function (block) {
+                    var code = block.querySelector('pre code');
+                    if (!code) return;
+                    var button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'copy-code';
+                    button.textContent = 'Copy';
+                    button.setAttribute('aria-label', 'Copy code');
+                    var status = document.createElement('span');
+                    status.className = 'sr-only';
+                    status.setAttribute('aria-live', 'polite');
+                    var timer;
+                    button.addEventListener('click', function () {
+                        navigator.clipboard.writeText(code.textContent.replace(/\n$/, '')).then(function () {
+                            button.textContent = 'Copied';
+                            button.dataset.state = 'copied';
+                            status.textContent = 'Copied';
+                            clearTimeout(timer);
+                            timer = setTimeout(function () {
+                                button.textContent = 'Copy';
+                                delete button.dataset.state;
+                                status.textContent = '';
+                            }, 2000);
+                        }, function () {
+                            button.textContent = 'Copy failed';
+                        });
+                    });
+                    block.appendChild(button);
+                    block.appendChild(status);
+                });
+            }
+
+            // Contents rail: open and pinned from 1100px, a closed disclosure below.
+            var details = document.querySelector('.toc details');
+            var wide = window.matchMedia('(min-width: 1100px)');
+            function syncRail() { if (details) details.open = wide.matches; }
+            syncRail();
+            if (wide.addEventListener) wide.addEventListener('change', syncRail);
+
+            // Mark the section being read in the rail.
+            var links = Array.prototype.slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+            var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+            var pending = false;
+            function markCurrent() {
+                pending = false;
+                var current = 0;
+                for (var i = 0; i < targets.length; i++) {
+                    if (targets[i] && targets[i].getBoundingClientRect().top <= 120) current = i;
+                }
+                links.forEach(function (a, i) {
+                    if (i === current) a.setAttribute('aria-current', 'location');
+                    else a.removeAttribute('aria-current');
+                });
+            }
+            window.addEventListener('scroll', function () {
+                if (!pending) { pending = true; window.requestAnimationFrame(markCurrent); }
+            }, { passive: true });
+            markCurrent();
+        })();
+    </script>
+</body>
+
+</html>
