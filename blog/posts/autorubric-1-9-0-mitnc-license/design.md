@@ -100,12 +100,11 @@ section marked with `aria-current="location"` on scroll.
 
 ## Social card
 
-`card.html` → `card.png`, 1200×630 (about 34 KB), the 1.8.1 card with new words:
+`card.html` → `card.png`, 1200×630 (about 40 KB), the 1.8.1 card with new words:
 "AutoRubric" wordmark (40px/700) and a solid gold "v1.9.2" badge (mono 30px/700) at
 (64, 56); headline at (64, 196), 92px/1.12/700, "New license" in `#e6edf3` and
-"MITNC-1.0" in gold on its own line; the four-bar motif at (868, 196) unchanged.
-`og:image:alt`: "The AutoRubric wordmark, a v1.9.2 badge and “New license MITNC-1.0” in
-large type, beside four stacked bars, each ending in a gold dot."
+"MITNC-1.0" in gold on its own line; the four-bar motif at (868, 196) unchanged. Below the headline, at (64, 452), the large declauded badge (`declauded-large.svg` from delip/declauded) is inlined as an `<svg class="declauded">` at 346×72, its clip path renamed `declauded-clip`.
+`og:image:alt`: "The AutoRubric wordmark, a v1.9.2 badge and “New license MITNC-1.0” in large type above a declauded badge, beside four stacked bars, each ending in a gold dot."
 
 ## Deviations
 
@@ -118,3 +117,4 @@ large type, beside four stacked bars, each ending in a gold dot."
 - v1 (2026-12-19): first render.
 - v2 (2026-12-19): two paragraphs added to the Claude Code section, on the site's `robots.txt` and on why it is not relied on; `updated` set, so `article:modified_time` and JSON-LD `dateModified` carry it; the upstream-code item removed from the "What stays the same?" list; a "The declauded badge" section added; Anthropic's announcement removed from "Where to go next"; the badge snippet and a new sentence point to the badge's own repository, delip/declauded; the badge image is loaded from delip/declauded, and the site's own copy is removed; `wordCount` 910.
 - v3 (2026-12-19): retitled from 1.9.0 to 1.9.2, the first release under the license that is still published; the version badge, the card and `softwareVersion` follow; the card has a new URL, `card.png?v=2`, set by `image` in the front matter. The slug keeps `1-9-0` so that existing links work.
+- v3 (2026-12-19): the social card gains the declauded badge below the headline; its URL is now `card.png?v=3`.
