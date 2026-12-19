@@ -3,7 +3,7 @@ title: "AutoRubric 1.9.0: a new license"
 slug: autorubric-1-9-0-mitnc-license
 date: 2026-12-19T15:00:00-05:00
 version: 2
-updated: 2026-12-19T15:18:00-05:00
+updated: 2026-12-19T15:20:00-05:00
 description: From 1.9.0, AutoRubric is licensed under MITNC-1.0, which gives MIT-style terms to everyone except Anthropic. The code is the same as in 1.8.1.
 tags: [release, license, declauded]
 author: Delip Rao
@@ -70,5 +70,4 @@ We made a badge, "declauded", for websites and repositories that have banned Ant
 
 - [`LICENSE`](https://github.com/delip/autorubric/blob/main/LICENSE), the full text that applies to AutoRubric
 - [MITNC-1.0](https://github.com/the-shop/mitnc), the license's own repository and how to apply it to a project
-- [Expanding our safeguards on AI research](https://www.anthropic.com/news/expanding-safeguards-ai-research), Anthropic's announcement
 - [AutoRubric 1.8.1]({{ site.url }}/blog/autorubric-1-8-1-gemini-decision-2/), the previous release, with the same code
