@@ -581,7 +581,13 @@ class TestBuild:
         ]
 
         robots = (out / "robots.txt").read_text(encoding="utf-8")
-        assert "User-agent: ClaudeBot\nAllow: /" in robots
+        assert "User-agent: GPTBot\nAllow: /" in robots
+        # Anthropic's training and search crawlers are shut out; the agent that fetches
+        # a page for a person who asked for it is not.
+        for crawler in ("ClaudeBot", "anthropic-ai", "Claude-SearchBot"):
+            assert f"User-agent: {crawler}\nDisallow: /" in robots
+        assert "User-agent: Claude-User\nAllow: /" in robots
+        assert "Claude-Web" not in robots
         assert robots.rstrip().endswith("Sitemap: https://autorubric.org/sitemap.xml")
 
         llms = (out / "llms.txt").read_text(encoding="utf-8")
