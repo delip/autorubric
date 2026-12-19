@@ -85,7 +85,7 @@ link per card.
 "AutoRubric 1.9.0, MITNC-1.0, MIT + NO CLAUDE License, software license,
 source-available, Anthropic, Claude Code"; `article:section` = `release`. JSON-LD
 `@graph`: `BlogPosting` (`wordCount` = prose words of the resolved body, code fences
-and link URLs excluded: 755 at v1, 890 at v2; `about` → AutoRubric and a `CreativeWork` "MIT + NO
+and link URLs excluded: 755 at v1, 910 at v2; `about` → AutoRubric and a `CreativeWork` "MIT + NO
 CLAUDE License (MITNC-1.0)" with `url` `https://github.com/the-shop/mitnc`; `mentions`
 → Anthropic), `SoftwareApplication` AutoRubric (`softwareVersion` 1.9.0, `license` =
 the repository's `LICENSE` URL, `releaseNotes` = this post), `BreadcrumbList`.
@@ -123,4 +123,4 @@ large type, beside four stacked bars, each ending in a gold dot."
 ## Render log
 
 - v1 (2026-12-19): first render.
-- v2 (2026-12-19): two paragraphs added to the Claude Code section, on the site's `robots.txt` and on why it is not relied on; `updated` set, so `article:modified_time` and JSON-LD `dateModified` carry it; the upstream-code item removed from the "What stays the same?" list; a "The declauded badge" section added; Anthropic's announcement removed from "Where to go next"; `wordCount` 890.
+- v2 (2026-12-19): two paragraphs added to the Claude Code section, on the site's `robots.txt` and on why it is not relied on; `updated` set, so `article:modified_time` and JSON-LD `dateModified` carry it; the upstream-code item removed from the "What stays the same?" list; a "The declauded badge" section added; Anthropic's announcement removed from "Where to go next"; the badge snippet and a new sentence point to the badge's own repository, delip/declauded; `wordCount` 910.
