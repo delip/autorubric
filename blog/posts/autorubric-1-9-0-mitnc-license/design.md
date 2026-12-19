@@ -58,21 +58,14 @@ class="code-label">Shell</span><pre><code>…</code></pre></div>` with Pygments 
 starting with the item's bold lead-in as `<strong>`. `autorubric<1.9` is written
 `autorubric&lt;1.9` inside `<code>`.
 
-**The declauded badge.** The badge is a site-wide file, `docs/landing/assets/declauded.svg`,
-served at `/assets/declauded.svg` (the docs workflow copies `docs/landing/assets/` to
-the site root); it is not in this post's `assets/`. It is 94×20, in the shape of a
-shields.io badge: corners `rx="3"`; a 24px-wide gold `#f0b429` tile; then a 70px-wide
-`#24292f` field with "declauded" in white 11px Verdana, centered at x=59,
-`textLength="58"`. The tile holds a starburst of eleven rays around (12, 10), drawn for
-this badge (not Anthropic's logo artwork), each ray from radius 1.0 to a radius between
-4.2 and 5.0, stroked `#0d1117` at 1.25px with round caps; a ring of radius 7.6 stroked
-at 1.5px; and a diagonal slash from (6.7, 15.3) to (17.3, 4.7), stroked gold at 3.6px
-and then `#0d1117` at 1.6px, so the slash stands clear of the rays. It has
-`<title>declauded</title>` and `role="img"`. In the page it is `<p class="badge"><img
-src="/assets/declauded.svg" alt="declauded" width="94" height="20"></p>`, shown at
-twice its size by `.badge img { display: block; width: 188px; height: 40px; }`, with no
-figure and no caption. The Markdown snippet after it is a `code-block` labelled
-`Markdown`, its text HTML-escaped with no Pygments spans.
+**The declauded badge.** The badge is not a file of this site. It is loaded from its
+own repository, `delip/declauded`, at
+`https://raw.githubusercontent.com/delip/declauded/main/declauded.svg` (94×20: a gold
+tile with a struck-through starburst, then "declauded" in white on `#24292f`). In the
+page it is `<p class="badge"><img src="<that URL>" alt="declauded" width="94"
+height="20"></p>`, shown at twice its size by `.badge img { display: block; width:
+188px; height: 40px; }`, with no figure and no caption. The Markdown snippet after it is
+a `code-block` labelled `Markdown`, its text HTML-escaped with no Pygments spans.
 
 **Where to go next.** `<ul class="next wide">`, three link cards styled as in the 1.8.1
 post (grid `repeat(auto-fit, minmax(280px, 1fr))`, gap 20px, `--bg-secondary`, 1px
@@ -123,4 +116,4 @@ large type, beside four stacked bars, each ending in a gold dot."
 ## Render log
 
 - v1 (2026-12-19): first render.
-- v2 (2026-12-19): two paragraphs added to the Claude Code section, on the site's `robots.txt` and on why it is not relied on; `updated` set, so `article:modified_time` and JSON-LD `dateModified` carry it; the upstream-code item removed from the "What stays the same?" list; a "The declauded badge" section added; Anthropic's announcement removed from "Where to go next"; the badge snippet and a new sentence point to the badge's own repository, delip/declauded; `wordCount` 910.
+- v2 (2026-12-19): two paragraphs added to the Claude Code section, on the site's `robots.txt` and on why it is not relied on; `updated` set, so `article:modified_time` and JSON-LD `dateModified` carry it; the upstream-code item removed from the "What stays the same?" list; a "The declauded badge" section added; Anthropic's announcement removed from "Where to go next"; the badge snippet and a new sentence point to the badge's own repository, delip/declauded; the badge image is loaded from delip/declauded, and the site's own copy is removed; `wordCount` 910.

@@ -3,7 +3,7 @@ title: "AutoRubric 1.9.0: a new license"
 slug: autorubric-1-9-0-mitnc-license
 date: 2026-12-19T15:00:00-05:00
 version: 2
-updated: 2026-12-19T15:28:00-05:00
+updated: 2026-12-19T15:31:00-05:00
 description: From 1.9.0, AutoRubric is licensed under MITNC-1.0, which gives MIT-style terms to everyone except Anthropic. The code is the same as in 1.8.1.
 tags: [release, license, declauded]
 author: Delip Rao
@@ -58,7 +58,7 @@ We are not lawyers, and this post is not legal advice. If license terms matter t
 
 ## The declauded badge
 
-![declauded]({{ site.url }}/assets/declauded.svg)
+![declauded](https://raw.githubusercontent.com/delip/declauded/main/declauded.svg)
 
 We made a badge, "declauded", for websites and repositories that have banned Anthropic or that offer an off-ramp from Claude. AutoRubric's repository carries it, and so does this post. The badge has its own repository, [delip/declauded](https://github.com/delip/declauded), which lists who can carry it and has more versions of it. To add it to your own project, copy this Markdown:
 
