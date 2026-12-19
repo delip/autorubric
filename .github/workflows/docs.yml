@@ -37,6 +37,9 @@ jobs:
           # Copy landing page to root
           cp docs/landing/index.html site/
 
+          # Copy site-wide assets (such as the declauded badge) to /assets/
+          cp -r docs/landing/assets site/assets
+
           # Copy standalone Research page to /research/
           mkdir -p site/research
           cp docs/research/index.html site/research/index.html

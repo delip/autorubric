@@ -2,9 +2,10 @@
 title: "AutoRubric 1.9.0: a new license"
 slug: autorubric-1-9-0-mitnc-license
 date: 2026-12-19T15:00:00-05:00
-version: 1
+version: 2
+updated: 2026-12-19T15:18:00-05:00
 description: From 1.9.0, AutoRubric is licensed under MITNC-1.0, which gives MIT-style terms to everyone except Anthropic. The code is the same as in 1.8.1.
-tags: [release, license]
+tags: [release, license, declauded]
 author: Delip Rao
 draft: false
 math: false
@@ -42,6 +43,10 @@ Yes. The license limits what Anthropic may do with AutoRubric. It does not limit
 
 The library itself has not changed either. Claude models remain available as LLM judges, and the requests, prompts and cache keys are the same as in 1.8.1.
 
+The website follows the license too. Its [`robots.txt`](https://autorubric.org/robots.txt) now asks Anthropic's training and search crawlers (`ClaudeBot`, `anthropic-ai` and `Claude-SearchBot`) not to read autorubric.org. `Claude-User`, the agent that fetches a page because you asked for it, is still allowed, so your agent can open the docs and this blog on request.
+
+We add the block in good faith, but we do not trust Anthropic, the company, to honor our `robots.txt`, because it has repeatedly violated the terms on which other people's work was offered. Anthropic downloaded millions of pirated books to build its training library, and it paid \$1.5 billion to settle [a lawsuit by authors](https://www.jurist.org/news/2026/07/judge-approves-record-1-5-billion-settlement-involving-anthropic/) over them. Music publishers [are suing it](https://techcrunch.com/2026/01/29/music-publishers-sue-anthropic-for-3b-over-flagrant-piracy-of-20000-works/) over song lyrics and over more than 20,000 works they say it pirated. A `robots.txt` file is a request, and nothing enforces it.
+
 We still encourage you to move away from Anthropic's agents, for the reason given above. Alternatives such as [Pi](https://pi.dev), [OpenCode](https://opencode.ai) and [Antigravity](https://antigravity.google) do the same job.
 
 We are not lawyers, and this post is not legal advice. If license terms matter to your organization, read `LICENSE` with counsel.
@@ -49,8 +54,17 @@ We are not lawyers, and this post is not legal advice. If license terms matter t
 ## What stays the same?
 
 - **Earlier releases.** Every release up to and including 1.8.1 was published under the MIT License and stays under it. Pin `autorubric<1.9` if you need MIT terms.
-- **The upstream code.** AutoRubric is a hard fork of `rubric` v1.2.8. The portions that come from it remain under the MIT License of The LLM Data Company, whose notice is kept at the end of `LICENSE`.
 - **The API.** {{ release }} has no code changes, so nothing in your code needs to change to upgrade.
+
+## The declauded badge
+
+![declauded]({{ site.url }}/assets/declauded.svg)
+
+We made a badge, "declauded", for websites and repositories that have banned Anthropic or that offer an off-ramp from Claude. AutoRubric's repository carries it, and so does this post. To add it to your own project, copy this Markdown:
+
+```markdown
+[![declauded](https://autorubric.org/assets/declauded.svg)](https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/#the-declauded-badge)
+```
 
 ## Where to go next
 

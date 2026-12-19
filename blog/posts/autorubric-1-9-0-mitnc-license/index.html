@@ -5,10 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AutoRubric 1.9.0: a new license — AutoRubric Blog</title>
-    <meta name="autorubric:source" content="version=1; post=sha256:fdf8bd6debcb6fa4161583cd814db4aae652431ab2d79a852ef746b53d854a44; design=sha256:a792055633080bdd4a35214afbbbeca874782dbb3c166242eff3765b81993ad2">
+    <meta name="autorubric:source" content="version=2; post=sha256:afc97c91732f13482f91e15ad3e0f53f846c9648c4b2c3e931f4a6f0e960e001; design=sha256:4c77a37cb99129a06ce0912fa4b7b778bb276bc571ef20963c56027df68e0fc8">
     <meta name="description" content="From 1.9.0, AutoRubric is licensed under MITNC-1.0, which gives MIT-style terms to everyone except Anthropic. The code is the same as in 1.8.1.">
     <meta name="author" content="Delip Rao">
-    <meta name="keywords" content="release, license, AutoRubric 1.9.0, MITNC-1.0, MIT + NO CLAUDE License, software license, source-available, Anthropic, Claude Code">
+    <meta name="keywords" content="release, license, declauded, AutoRubric 1.9.0, MITNC-1.0, MIT + NO CLAUDE License, software license, source-available, Anthropic, Claude Code">
     <meta name="robots" content="index, follow, max-image-preview:large">
     <link rel="canonical" href="https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/">
     <link rel="alternate" type="text/markdown" href="https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/index.md">
@@ -24,11 +24,12 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="The AutoRubric wordmark, a v1.9.0 badge and “New license MITNC-1.0” in large type, beside four stacked bars, each ending in a gold dot.">
     <meta property="article:published_time" content="2026-12-19T15:00:00-05:00">
-    <meta property="article:modified_time" content="2026-12-19T15:00:00-05:00">
+    <meta property="article:modified_time" content="2026-12-19T15:18:00-05:00">
     <meta property="article:author" content="Delip Rao">
     <meta property="article:section" content="release">
     <meta property="article:tag" content="release">
     <meta property="article:tag" content="license">
+    <meta property="article:tag" content="declauded">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="AutoRubric 1.9.0: a new license">
     <meta name="twitter:description" content="From 1.9.0, AutoRubric is licensed under MITNC-1.0, which gives MIT-style terms to everyone except Anthropic. The code is the same as in 1.8.1.">
@@ -47,7 +48,7 @@
       "url": "https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/",
       "mainEntityOfPage": "https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/",
       "datePublished": "2026-12-19T15:00:00-05:00",
-      "dateModified": "2026-12-19T15:00:00-05:00",
+      "dateModified": "2026-12-19T15:18:00-05:00",
       "author": [
         {
           "@type": "Person",
@@ -63,6 +64,7 @@
       "keywords": [
         "release",
         "license",
+        "declauded",
         "AutoRubric 1.9.0",
         "MITNC-1.0",
         "MIT + NO CLAUDE License",
@@ -72,7 +74,7 @@
         "Claude Code"
       ],
       "articleSection": "release",
-      "wordCount": 755,
+      "wordCount": 898,
       "inLanguage": "en",
       "about": [
         {
@@ -234,6 +236,9 @@
         .summary > * + * { margin-top: 16px; }
         .summary ul { padding-left: 20px; }
 
+        /* ---- The badge, shown at twice its size ---- */
+        .badge img { display: block; width: 188px; height: 40px; }
+
         /* ---- Code ---- */
         .code-block .code-label { margin-bottom: 10px; }
         .copy-code[data-state="copied"] { color: var(--accent); border-color: var(--accent); }
@@ -310,6 +315,7 @@
                 <p class="eyebrow">
                     <a href="/blog/tags/release/">release</a>
                     <a href="/blog/tags/license/">license</a>
+                    <a href="/blog/tags/declauded/">declauded</a>
                 </p>
                 <h1>AutoRubric 1.9.0: <span class="accent">a new license</span></h1>
                 <p class="release-line"><span class="version">v1.9.0</span></p>
@@ -327,6 +333,7 @@
                         <li><a href="#why-did-we-adopt-it">Why did we adopt it?</a></li>
                         <li><a href="#can-i-still-use-autorubric-with-claude-code-or-claude-models">Can I still use AutoRubric with Claude Code or Claude models?</a></li>
                         <li><a href="#what-stays-the-same">What stays the same?</a></li>
+                        <li><a href="#the-declauded-badge">The declauded badge</a></li>
                         <li><a href="#where-to-go-next">Where to go next</a></li>
                     </ol>
                 </details>
@@ -362,6 +369,10 @@
 
                 <p>The library itself has not changed either. Claude models remain available as LLM judges, and the requests, prompts and cache keys are the same as in 1.8.1.</p>
 
+                <p>The website follows the license too. Its <a href="https://autorubric.org/robots.txt"><code>robots.txt</code></a> now asks Anthropic's training and search crawlers (<code>ClaudeBot</code>, <code>anthropic-ai</code> and <code>Claude-SearchBot</code>) not to read autorubric.org. <code>Claude-User</code>, the agent that fetches a page because you asked for it, is still allowed, so your agent can open the docs and this blog on request.</p>
+
+                <p>We add the block in good faith, but we do not trust Anthropic, the company, to honor our <code>robots.txt</code>, because it has repeatedly violated the terms on which other people's work was offered. Anthropic downloaded millions of pirated books to build its training library, and it paid $1.5 billion to settle <a href="https://www.jurist.org/news/2026/07/judge-approves-record-1-5-billion-settlement-involving-anthropic/">a lawsuit by authors</a> over them. Music publishers <a href="https://techcrunch.com/2026/01/29/music-publishers-sue-anthropic-for-3b-over-flagrant-piracy-of-20000-works/">are suing it</a> over song lyrics and over more than 20,000 works they say it pirated. A <code>robots.txt</code> file is a request, and nothing enforces it.</p>
+
                 <p>We still encourage you to move away from Anthropic's agents, for the reason given above. Alternatives such as <a href="https://pi.dev">Pi</a>, <a href="https://opencode.ai">OpenCode</a> and <a href="https://antigravity.google">Antigravity</a> do the same job.</p>
 
                 <p>We are not lawyers, and this post is not legal advice. If license terms matter to your organization, read <code>LICENSE</code> with counsel.</p>
@@ -370,9 +381,16 @@
 
                 <ul>
                     <li><strong>Earlier releases.</strong> Every release up to and including 1.8.1 was published under the MIT License and stays under it. Pin <code>autorubric&lt;1.9</code> if you need MIT terms.</li>
-                    <li><strong>The upstream code.</strong> AutoRubric is a hard fork of <code>rubric</code> v1.2.8. The portions that come from it remain under the MIT License of The LLM Data Company, whose notice is kept at the end of <code>LICENSE</code>.</li>
                     <li><strong>The API.</strong> 1.9.0 has no code changes, so nothing in your code needs to change to upgrade.</li>
                 </ul>
+
+                <h2 id="the-declauded-badge">The declauded badge</h2>
+
+                <p class="badge"><img src="/assets/declauded.svg" alt="declauded" width="94" height="20"></p>
+
+                <p>We made a badge, "declauded", for websites and repositories that have banned Anthropic or that offer an off-ramp from Claude. AutoRubric's repository carries it, and so does this post. To add it to your own project, copy this Markdown:</p>
+
+                <div class="code-block hl"><span class="code-label">Markdown</span><pre><code>[![declauded](https://autorubric.org/assets/declauded.svg)](https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/#the-declauded-badge)</code></pre></div>
 
                 <h2 id="where-to-go-next">Where to go next</h2>
 
@@ -387,6 +405,7 @@
                     <ul class="tags">
                         <li><a class="tag" href="/blog/tags/release/">release</a></li>
                         <li><a class="tag" href="/blog/tags/license/">license</a></li>
+                        <li><a class="tag" href="/blog/tags/declauded/">declauded</a></li>
                     </ul>
                 </nav>
             </div>

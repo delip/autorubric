@@ -15,6 +15,9 @@
   <a href="https://github.com/delip/autorubric/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="License: MITNC-1.0" />
   </a>
+  <a href="https://autorubric.org/blog/autorubric-1-9-0-mitnc-license/#the-declauded-badge">
+    <img src="https://autorubric.org/assets/declauded.svg" alt="declauded" />
+  </a>
 </p>
 
 # AutoRubric
