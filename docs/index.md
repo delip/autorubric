@@ -10,7 +10,7 @@ A Python library for evaluating text outputs against weighted criteria using AI 
     <img src="https://img.shields.io/pypi/pyversions/autorubric" alt="Python versions" />
   </a>
   <a href="https://github.com/delip/autorubric/blob/main/LICENSE">
-    <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" />
+    <img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="License: MITNC-1.0" />
   </a>
 </p>
 
@@ -125,4 +125,4 @@ Ye, S., Kim, D., Kim, S., Hwang, H., Kim, S., Jo, Y., Thorne, J., Kim, J., and S
 
 ## License
 
-MIT License - see [LICENSE](https://github.com/delip/autorubric/blob/main/LICENSE) for details.
+AutoRubric is released under the MIT + NO CLAUDE License (`MITNC-1.0`), a source-available license with MIT-style terms for everyone except Anthropic, PBC. The portions that come from `rubric` v1.2.8 remain under the MIT License. See [LICENSE](https://github.com/delip/autorubric/blob/main/LICENSE) for details.
