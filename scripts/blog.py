@@ -93,14 +93,21 @@ AI_CRAWLERS = (
     "GPTBot",
     "OAI-SearchBot",
     "ChatGPT-User",
-    "ClaudeBot",
     "Claude-User",
-    "Claude-SearchBot",
     "PerplexityBot",
     "Perplexity-User",
     "Google-Extended",
     "Applebot-Extended",
     "CCBot",
+)
+
+# Anthropic's training and search crawlers, which the MITNC-1.0 license excludes. The
+# agents that fetch a page because a person asked them to (Claude-User, Claude-Web) are
+# not listed, so that a reader's own tools can still open the site.
+BLOCKED_CRAWLERS = (
+    "ClaudeBot",
+    "anthropic-ai",
+    "Claude-SearchBot",
 )
 
 EMPTY_STATE = '                <p class="empty">No posts yet.</p>'
@@ -925,13 +932,17 @@ def sitemap(urls: list[tuple[str, dt.date | None]], *, index: bool = False) -> s
 
 def robots_txt(site: dict[str, Any]) -> str:
     lines = [
-        "# Everyone may read everything, AI crawlers and agents included.",
+        "# Everyone may read everything, AI crawlers and agents included,",
+        "# except the crawlers at the end of this file.",
         "User-agent: *",
         "Allow: /",
         "",
     ]
     for crawler in AI_CRAWLERS:
         lines += [f"User-agent: {crawler}", "Allow: /", ""]
+    lines += ["# Anthropic's training and search crawlers (see the LICENSE: MITNC-1.0).", ""]
+    for crawler in BLOCKED_CRAWLERS:
+        lines += [f"User-agent: {crawler}", "Disallow: /", ""]
     lines += [f"Sitemap: {site['url']}/sitemap.xml", ""]
     return "\n".join(lines)
 
