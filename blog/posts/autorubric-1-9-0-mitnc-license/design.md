@@ -1,4 +1,4 @@
-# Design: AutoRubric 1.9.0 release (MITNC-1.0 license)
+# Design: AutoRubric 1.9.2 release (MITNC-1.0 license)
 
 The presentation record for `post.md`. Together with `blog/RENDERING.md` and
 `blog/DESIGN.md` it must be enough for a fresh agent to reproduce `index.html`.
@@ -24,9 +24,9 @@ The inline `<style>` is the 1.8.1 post's, unchanged.
 ## Components
 
 **Post head.** Eyebrow with the three tags (`release`, `license`, `declauded`), each an `<a>` to
-`/blog/tags/<tag>/`, flex row `gap: 8px 16px`. `<h1>`: `AutoRubric 1.9.0: <span
+`/blog/tags/<tag>/`, flex row `gap: 8px 16px`. `<h1>`: `AutoRubric 1.9.2: <span
 class="accent">a new license</span>` (span `display: block`, gold). Then `<p
-class="release-line"><span class="version">v1.9.0</span></p>` (JetBrains Mono 0.82rem,
+class="release-line"><span class="version">v1.9.2</span></p>` (JetBrains Mono 0.82rem,
 gold text, padding `4px 10px`, radius 8px, 1px gold border at 55%, background gold at
 10%; the line `margin-bottom: 20px`). Then the base `.dek` (the description) and
 `.post-meta`: `Delip Rao &middot; <time datetime="2026-12-19T15:00:00-05:00">December
@@ -75,15 +75,15 @@ link per card.
 **Tags.** `<nav class="post-foot wide" aria-label="Tags">` with three `a.tag`.
 
 **Head and structured data.** From the front matter; `keywords` = the three tags plus
-"AutoRubric 1.9.0, MITNC-1.0, MIT + NO CLAUDE License, software license,
+"AutoRubric 1.9.2, MITNC-1.0, MIT + NO CLAUDE License, software license,
 source-available, Anthropic, Claude Code"; `article:section` = `release`. JSON-LD
 `@graph`: `BlogPosting` (`wordCount` = prose words of the resolved body, code fences
 and link URLs excluded: 755 at v1, 910 at v2; `about` → AutoRubric and a `CreativeWork` "MIT + NO
 CLAUDE License (MITNC-1.0)" with `url` `https://github.com/the-shop/mitnc`; `mentions`
-→ Anthropic), `SoftwareApplication` AutoRubric (`softwareVersion` 1.9.0, `license` =
+→ Anthropic), `SoftwareApplication` AutoRubric (`softwareVersion` 1.9.2, `license` =
 the repository's `LICENSE` URL, `releaseNotes` = this post), `BreadcrumbList`.
 
-**Interface text added**: "On this page"; code labels "Shell" and "Markdown"; "v1.9.0"; copy-button
+**Interface text added**: "On this page"; code labels "Shell" and "Markdown"; "v1.9.2"; copy-button
 text "Copy", "Copied", "Copy failed", `aria-label` "Copy code"; `aria-label` "Tags".
 "In this release" comes from the directive.
 
@@ -101,10 +101,10 @@ section marked with `aria-current="location"` on scroll.
 ## Social card
 
 `card.html` → `card.png`, 1200×630 (about 34 KB), the 1.8.1 card with new words:
-"AutoRubric" wordmark (40px/700) and a solid gold "v1.9.0" badge (mono 30px/700) at
+"AutoRubric" wordmark (40px/700) and a solid gold "v1.9.2" badge (mono 30px/700) at
 (64, 56); headline at (64, 196), 92px/1.12/700, "New license" in `#e6edf3` and
 "MITNC-1.0" in gold on its own line; the four-bar motif at (868, 196) unchanged.
-`og:image:alt`: "The AutoRubric wordmark, a v1.9.0 badge and “New license MITNC-1.0” in
+`og:image:alt`: "The AutoRubric wordmark, a v1.9.2 badge and “New license MITNC-1.0” in
 large type, beside four stacked bars, each ending in a gold dot."
 
 ## Deviations
@@ -117,3 +117,4 @@ large type, beside four stacked bars, each ending in a gold dot."
 
 - v1 (2026-12-19): first render.
 - v2 (2026-12-19): two paragraphs added to the Claude Code section, on the site's `robots.txt` and on why it is not relied on; `updated` set, so `article:modified_time` and JSON-LD `dateModified` carry it; the upstream-code item removed from the "What stays the same?" list; a "The declauded badge" section added; Anthropic's announcement removed from "Where to go next"; the badge snippet and a new sentence point to the badge's own repository, delip/declauded; the badge image is loaded from delip/declauded, and the site's own copy is removed; `wordCount` 910.
+- v3 (2026-12-19): retitled from 1.9.0 to 1.9.2, the first release under the license that is still published; the version badge, the card and `softwareVersion` follow; the card has a new URL, `card.png?v=2`, set by `image` in the front matter. The slug keeps `1-9-0` so that existing links work.
