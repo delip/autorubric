@@ -12,6 +12,9 @@
   <a href="https://arxiv.org/abs/2603.00077">
     <img src="https://img.shields.io/badge/arXiv-2603.00077-<COLOR>.svg" alt="arXiv" />
   </a>
+  <a href="https://github.com/delip/autorubric/blob/main/LICENSE">
+    <img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="License: MITNC-1.0" />
+  </a>
 </p>
 
 # AutoRubric
@@ -205,7 +208,7 @@ When writing or editing code that uses AutoRubric:
 
 ## License
 
-MIT License - see LICENSE file for details.
+AutoRubric is released under the MIT + NO CLAUDE License (`MITNC-1.0`), a source-available license with MIT-style terms for everyone except Anthropic, PBC. The portions that come from `rubric` v1.2.8 remain under the MIT License. See the [LICENSE](LICENSE) file for details.
 
 ## Acknowledgments
 
