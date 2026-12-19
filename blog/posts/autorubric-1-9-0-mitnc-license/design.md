@@ -23,7 +23,7 @@ The inline `<style>` is the 1.8.1 post's, unchanged.
 
 ## Components
 
-**Post head.** Eyebrow with the two tags (`release`, `license`), each an `<a>` to
+**Post head.** Eyebrow with the three tags (`release`, `license`, `declauded`), each an `<a>` to
 `/blog/tags/<tag>/`, flex row `gap: 8px 16px`. `<h1>`: `AutoRubric 1.9.0: <span
 class="accent">a new license</span>` (span `display: block`, gold). Then `<p
 class="release-line"><span class="version">v1.9.0</span></p>` (JetBrains Mono 0.82rem,
@@ -33,14 +33,14 @@ gold text, padding `4px 10px`, radius 8px, 1px gold border at 55%, background go
 19, 2026</time>`.
 
 **Contents rail.** As in the 1.8.1 post: `<details open>` with `<summary>On this
-page</summary>`, a `p.toc-title`, and an `<ol>` of six links, one per `h2`, text
+page</summary>`, a `p.toc-title`, and an `<ol>` of seven links, one per `h2`, text
 verbatim: "In this release", "What does the license say?", "Why did we adopt it?", "Can
 I still use AutoRubric with Claude Code or Claude models?", "What stays the same?",
-"Where to go next".
+"The declauded badge", "Where to go next".
 
 **Heading ids.** `in-this-release`, `what-does-the-license-say`, `why-did-we-adopt-it`,
 `can-i-still-use-autorubric-with-claude-code-or-claude-models`, `what-stays-the-same`,
-`where-to-go-next`.
+`the-declauded-badge`, `where-to-go-next`.
 
 **"In this release" summary** (directive). `<section class="summary callout"
 aria-labelledby="in-this-release">` holding `<h2 class="callout-title"
@@ -48,31 +48,49 @@ id="in-this-release">In this release</h2>` and the body's first paragraph only; 
 install command follows outside the box. Base `.callout` tinted panel, children 16px
 apart. No side stripe.
 
+**Money.** `\$1.5 billion` in `post.md` is a plain `$1.5 billion`; KaTeX is not loaded (`math: false`).
+
 **Code.** One `bash` block (label `Shell`): `<div class="code-block hl"><span
 class="code-label">Shell</span><pre><code>…</code></pre></div>` with Pygments spans
 (`HtmlFormatter(nowrap=True)`, trailing newline stripped).
 
-**"What stays the same?" list.** A plain `<ul>` in the prose column, three items, each
+**"What stays the same?" list.** A plain `<ul>` in the prose column, two items, each
 starting with the item's bold lead-in as `<strong>`. `autorubric<1.9` is written
 `autorubric&lt;1.9` inside `<code>`.
+
+**The declauded badge.** The badge is a site-wide file, `docs/landing/assets/declauded.svg`,
+served at `/assets/declauded.svg` (the docs workflow copies `docs/landing/assets/` to
+the site root); it is not in this post's `assets/`. It is 94×20, in the shape of a
+shields.io badge: corners `rx="3"`; a 24px-wide gold `#f0b429` tile; then a 70px-wide
+`#24292f` field with "declauded" in white 11px Verdana, centered at x=59,
+`textLength="58"`. The tile holds a starburst of eleven rays around (12, 10), drawn for
+this badge (not Anthropic's logo artwork), each ray from radius 1.0 to a radius between
+4.2 and 5.0, stroked `#0d1117` at 1.25px with round caps; a ring of radius 7.6 stroked
+at 1.5px; and a diagonal slash from (6.7, 15.3) to (17.3, 4.7), stroked gold at 3.6px
+and then `#0d1117` at 1.6px, so the slash stands clear of the rays. It has
+`<title>declauded</title>` and `role="img"`. In the page it is `<p class="badge"><img
+src="/assets/declauded.svg" alt="declauded" width="94" height="20"></p>`, shown at
+twice its size by `.badge img { display: block; width: 188px; height: 40px; }`, with no
+figure and no caption. The Markdown snippet after it is a `code-block` labelled
+`Markdown`, its text HTML-escaped with no Pygments spans.
 
 **Where to go next.** `<ul class="next wide">`, four link cards styled as in the 1.8.1
 post (grid `repeat(auto-fit, minmax(280px, 1fr))`, gap 20px, `--bg-secondary`, 1px
 border, radius 12px, padding `20px 24px`; the link's `::after` covers the card). One
 link per card.
 
-**Tags.** `<nav class="post-foot wide" aria-label="Tags">` with two `a.tag`.
+**Tags.** `<nav class="post-foot wide" aria-label="Tags">` with three `a.tag`.
 
-**Head and structured data.** From the front matter; `keywords` = the two tags plus
+**Head and structured data.** From the front matter; `keywords` = the three tags plus
 "AutoRubric 1.9.0, MITNC-1.0, MIT + NO CLAUDE License, software license,
 source-available, Anthropic, Claude Code"; `article:section` = `release`. JSON-LD
 `@graph`: `BlogPosting` (`wordCount` = prose words of the resolved body, code fences
-and link URLs excluded: 755 at v1; `about` → AutoRubric and a `CreativeWork` "MIT + NO
+and link URLs excluded: 755 at v1, 898 at v2; `about` → AutoRubric and a `CreativeWork` "MIT + NO
 CLAUDE License (MITNC-1.0)" with `url` `https://github.com/the-shop/mitnc`; `mentions`
 → Anthropic), `SoftwareApplication` AutoRubric (`softwareVersion` 1.9.0, `license` =
 the repository's `LICENSE` URL, `releaseNotes` = this post), `BreadcrumbList`.
 
-**Interface text added**: "On this page"; code label "Shell"; "v1.9.0"; copy-button
+**Interface text added**: "On this page"; code labels "Shell" and "Markdown"; "v1.9.0"; copy-button
 text "Copy", "Copied", "Copy failed", `aria-label` "Copy code"; `aria-label` "Tags".
 "In this release" comes from the directive.
 
@@ -105,3 +123,4 @@ large type, beside four stacked bars, each ending in a gold dot."
 ## Render log
 
 - v1 (2026-12-19): first render.
+- v2 (2026-12-19): two paragraphs added to the Claude Code section, on the site's `robots.txt` and on why it is not relied on; `updated` set, so `article:modified_time` and JSON-LD `dateModified` carry it; the upstream-code item removed from the "What stays the same?" list; a "The declauded badge" section added; `wordCount` 898.
