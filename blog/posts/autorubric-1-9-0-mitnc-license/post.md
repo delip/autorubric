@@ -3,8 +3,8 @@ title: "AutoRubric 1.9.2: a new license"
 slug: autorubric-1-9-0-mitnc-license
 date: 2026-12-19T15:00:00-05:00
 version: 3
-image: card.png?v=2
-updated: 2026-12-19T15:33:00-05:00
+image: card.png?v=3
+updated: 2026-12-19T15:34:00-05:00
 description: From 1.9.2, AutoRubric is licensed under MITNC-1.0, which gives MIT-style terms to everyone except Anthropic. The code is the same as in 1.8.1.
 tags: [release, license, declauded]
 author: Delip Rao
