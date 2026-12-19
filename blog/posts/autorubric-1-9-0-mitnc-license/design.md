@@ -74,7 +74,7 @@ twice its size by `.badge img { display: block; width: 188px; height: 40px; }`, 
 figure and no caption. The Markdown snippet after it is a `code-block` labelled
 `Markdown`, its text HTML-escaped with no Pygments spans.
 
-**Where to go next.** `<ul class="next wide">`, four link cards styled as in the 1.8.1
+**Where to go next.** `<ul class="next wide">`, three link cards styled as in the 1.8.1
 post (grid `repeat(auto-fit, minmax(280px, 1fr))`, gap 20px, `--bg-secondary`, 1px
 border, radius 12px, padding `20px 24px`; the link's `::after` covers the card). One
 link per card.
@@ -85,7 +85,7 @@ link per card.
 "AutoRubric 1.9.0, MITNC-1.0, MIT + NO CLAUDE License, software license,
 source-available, Anthropic, Claude Code"; `article:section` = `release`. JSON-LD
 `@graph`: `BlogPosting` (`wordCount` = prose words of the resolved body, code fences
-and link URLs excluded: 755 at v1, 898 at v2; `about` → AutoRubric and a `CreativeWork` "MIT + NO
+and link URLs excluded: 755 at v1, 890 at v2; `about` → AutoRubric and a `CreativeWork` "MIT + NO
 CLAUDE License (MITNC-1.0)" with `url` `https://github.com/the-shop/mitnc`; `mentions`
 → Anthropic), `SoftwareApplication` AutoRubric (`softwareVersion` 1.9.0, `license` =
 the repository's `LICENSE` URL, `releaseNotes` = this post), `BreadcrumbList`.
@@ -123,4 +123,4 @@ large type, beside four stacked bars, each ending in a gold dot."
 ## Render log
 
 - v1 (2026-12-19): first render.
-- v2 (2026-12-19): two paragraphs added to the Claude Code section, on the site's `robots.txt` and on why it is not relied on; `updated` set, so `article:modified_time` and JSON-LD `dateModified` carry it; the upstream-code item removed from the "What stays the same?" list; a "The declauded badge" section added; `wordCount` 898.
+- v2 (2026-12-19): two paragraphs added to the Claude Code section, on the site's `robots.txt` and on why it is not relied on; `updated` set, so `article:modified_time` and JSON-LD `dateModified` carry it; the upstream-code item removed from the "What stays the same?" list; a "The declauded badge" section added; Anthropic's announcement removed from "Where to go next"; `wordCount` 890.
