@@ -128,6 +128,22 @@ The improvement loop supports two strategies for guiding rubric revision:
 | **`meta_rubric`** (default) | Revise based on meta-rubric quality issues | Meta-rubric quality score |
 | **`held_out`** | Revise based on per-criterion grading errors on held-out data | Mean per-criterion accuracy |
 
+### Custom Meta-Rubric
+
+The `meta_rubric` strategy evaluates each iteration against the packaged meta-rubric that `mode` selects. To optimize against your own criteria, pass `meta_rubric=` to `improve_rubric`, or set `ImprovementConfig.meta_rubric`. It takes a `Rubric` or the path of a rubric file, as in [Using a Custom Meta-Rubric](meta.md#using-a-custom-meta-rubric).
+
+```python
+result = await improve_rubric(
+    rubric,
+    task_prompt,
+    eval_llm=eval_llm,
+    revision_llm=revision_llm,
+    meta_rubric="my_meta_rubric.yaml",
+)
+```
+
+`mode` still decides whether the meta-judge sees the task prompt. The loop turns binary criteria into issues for the revision LLM: a positive-weight criterion that is `UNMET`, or a negative-weight criterion that is `MET`. A multiple-choice criterion in a custom meta-rubric counts toward the quality score but produces no issue. `summary.json` records the custom meta-rubric under `config.meta_rubric`, as the file path or, for a `Rubric` object, its criteria. The `held_out` strategy does not use a meta-rubric and ignores the argument.
+
 The loop stops with `RuntimeError` when a meta-rubric quality evaluation has no score: the evaluation failed, or the meta-judge could assess none of the meta-rubric's criteria, leaving nothing to score. The error says which.
 
 ### Held-Out Strategy

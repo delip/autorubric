@@ -28,6 +28,7 @@ from __future__ import annotations
 import difflib
 import json
 import logging
+import os
 import re
 from collections.abc import Callable, Sequence
 from contextlib import contextmanager
@@ -353,6 +354,11 @@ class ImprovementConfig:
             For held_out: must contain {task_prompt}, {original_criteria},
             {diagnostics_text}, {history_text}, {num_criteria} placeholders.
             Falls back to the default from prompts.py if None.
+        meta_rubric: A custom meta-rubric for the quality evaluation of each iteration,
+            in place of the packaged one that ``mode`` selects: a ``Rubric``, or the
+            path of a rubric file. ``mode`` still decides whether the meta-judge sees
+            the task prompt. Used by the ``meta_rubric`` strategy only; ``None``
+            (default) keeps the packaged meta-rubric.
     """
 
     eval_llm: LLMConfig | list[JudgeSpec]
@@ -383,6 +389,7 @@ class ImprovementConfig:
     convergence_fn: ConvergenceFn | None = None
     revision_system_prompt: str | None = None
     revision_user_prompt_template: str | None = None
+    meta_rubric: Rubric | str | os.PathLike[str] | None = None
 
     def __post_init__(self) -> None:
         """Reject decision models, which can fill none of the loop's roles.
@@ -2198,6 +2205,7 @@ async def _evaluate_quality(
             rubric,
             task_prompt,
             llm_config,
+            meta_rubric=config.meta_rubric,
             display=display,
             output_html_path=html_path,
         )
@@ -2205,6 +2213,7 @@ async def _evaluate_quality(
         return await evaluate_rubric_standalone(
             rubric,
             llm_config,
+            meta_rubric=config.meta_rubric,
             display=display,
             output_html_path=html_path,
         )
@@ -2789,6 +2798,19 @@ class ImprovementRunner:
                     "history_window": config.history_window,
                     "eval_llm_model": (_get_eval_llm_config(config.eval_llm).model),
                     "revision_llm_model": config.revision_llm.model,
+                    # Recorded only for a custom meta-rubric, so the summary of a run
+                    # with the packaged one is unchanged.
+                    **(
+                        {}
+                        if config.meta_rubric is None
+                        else {
+                            "meta_rubric": (
+                                _rubric_artifact_data(config.meta_rubric)
+                                if isinstance(config.meta_rubric, Rubric)
+                                else str(config.meta_rubric)
+                            )
+                        }
+                    ),
                 },
                 "iterations_summary": [
                     {
@@ -3165,6 +3187,7 @@ def _build_config(
     mode: Literal["standalone", "in_context"] | None = None,
     max_total_cost: float | None = None,
     strategy: Literal["meta_rubric", "held_out"] | None = None,
+    meta_rubric: Rubric | str | os.PathLike[str] | None = None,
 ) -> ImprovementConfig:
     """Build an ImprovementConfig by merging kwargs over an optional base config.
 
@@ -3189,6 +3212,7 @@ def _build_config(
         "mode": mode,
         "max_total_cost": max_total_cost,
         "strategy": strategy,
+        "meta_rubric": meta_rubric,
     }
     overrides = {k: v for k, v in overrides_map.items() if v is not None}
 
@@ -3216,6 +3240,7 @@ async def improve_rubric(
     mode: Literal["standalone", "in_context"] | None = None,
     max_total_cost: float | None = None,
     strategy: Literal["meta_rubric", "held_out"] | None = None,
+    meta_rubric: Rubric | str | os.PathLike[str] | None = None,
 ) -> ImprovementResult:
     """Iteratively improve a rubric using meta-rubric evaluation and validation.
 
@@ -3244,6 +3269,9 @@ async def improve_rubric(
         mode: Evaluation mode - "standalone" or "in_context".
         max_total_cost: Stop if total cost exceeds this amount (USD).
         strategy: Improvement strategy - "meta_rubric" or "held_out".
+        meta_rubric: A custom meta-rubric (a ``Rubric`` or the path of a rubric file)
+            for the ``meta_rubric`` strategy's quality evaluation, in place of the
+            packaged one.
 
     Returns:
         ImprovementResult with the original, final, and best rubrics plus
@@ -3265,6 +3293,7 @@ async def improve_rubric(
         mode=mode,
         max_total_cost=max_total_cost,
         strategy=strategy,
+        meta_rubric=meta_rubric,
     )
     runner = ImprovementRunner(rubric, task_prompt, config=cfg)
     return await runner.run()

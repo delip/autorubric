@@ -1,6 +1,7 @@
 """Meta-rubric evaluation functions for assessing rubric quality."""
 
 import json
+import os
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Literal
@@ -169,10 +170,43 @@ def get_in_context_meta_rubric() -> Rubric:
     return Rubric.from_file(str(_IN_CONTEXT_META_RUBRIC_PATH))
 
 
+def _resolve_meta_rubric(
+    meta_rubric: Rubric | str | os.PathLike[str],
+) -> tuple[Rubric, Path | None]:
+    """A custom meta-rubric, and the file its display sections are read from.
+
+    Args:
+        meta_rubric: A ``Rubric`` to use as is, or the path of a rubric file (any
+            ``Rubric.from_file`` format).
+
+    Returns:
+        The meta-rubric and its file path. The path is ``None`` for a ``Rubric`` object,
+        which carries no sections.
+
+    Raises:
+        TypeError: If ``meta_rubric`` is neither a ``Rubric`` nor a path.
+        ValueError: If the meta-rubric has no criteria.
+    """
+    if isinstance(meta_rubric, Rubric):
+        resolved, path = meta_rubric, None
+    elif isinstance(meta_rubric, (str, os.PathLike)):
+        path = Path(meta_rubric)
+        resolved = Rubric.from_file(str(path))
+    else:
+        raise TypeError(
+            "meta_rubric must be a Rubric, a path to a rubric file, or None, "
+            f"got {type(meta_rubric).__name__}"
+        )
+    if not resolved.rubric:
+        raise ValueError("meta_rubric has no criteria")
+    return resolved, path
+
+
 async def evaluate_rubric_standalone(
     rubric: Rubric,
     llm_config: LLMConfig,
     *,
+    meta_rubric: Rubric | str | os.PathLike[str] | None = None,
     display: DisplayMode | None = None,
     output_html_path: Path | str | None = None,
 ) -> EnsembleEvaluationReport:
@@ -188,6 +222,12 @@ async def evaluate_rubric_standalone(
         llm_config: LLM configuration for the evaluation. The meta-judge must be an LLM:
             meta-rubric evaluation works from its explanations, which a decision model
             (``DecisionModelConfig``) does not produce.
+        meta_rubric: A custom meta-rubric to evaluate against in place of the packaged
+            standalone one: a ``Rubric``, or the path of a rubric file (``.json``,
+            ``.yaml`` or ``.yml``). Its criteria are graded like any rubric's, with the
+            rubric under review as the submission, and its guidelines, when it has
+            them, reach the meta-judge. Sections in a file group the criteria in the
+            display. ``None`` (default) uses the packaged meta-rubric.
         display: Output format - None for no display, "stdout" for terminal,
             "html" for HTML file.
         output_html_path: Path for HTML output (required when display="html").
@@ -196,15 +236,19 @@ async def evaluate_rubric_standalone(
         EnsembleEvaluationReport with score, raw_score, and per-criterion verdicts.
 
     Raises:
-        ValueError: If llm_config is a decision model, or if display="html" but
-            output_html_path is not provided.
+        ValueError: If llm_config is a decision model, if display="html" but
+            output_html_path is not provided, or if meta_rubric has no criteria.
+        TypeError: If meta_rubric is not a Rubric, a path or None.
     """
     if isinstance(llm_config, DecisionModelConfig):
         raise _not_an_llm("llm_config")
     if display == "html" and output_html_path is None:
         raise ValueError("output_html_path is required when display='html'")
 
-    meta_rubric = get_standalone_meta_rubric()
+    if meta_rubric is None:
+        meta_rubric, meta_rubric_path = get_standalone_meta_rubric(), _STANDALONE_META_RUBRIC_PATH
+    else:
+        meta_rubric, meta_rubric_path = _resolve_meta_rubric(meta_rubric)
     grader = CriterionGrader(
         judge_model_config=llm_config,
         binary_response_format=MetaCriterionJudgment,
@@ -221,7 +265,7 @@ async def evaluate_rubric_standalone(
         rubric_summary = _rubric_summary(rubric)
         display_meta_rubric_result(
             result,
-            _STANDALONE_META_RUBRIC_PATH,
+            meta_rubric_path,
             title="Standalone Evaluation (rubric quality in isolation)",
             rubric_summary=rubric_summary,
             mode=display,
@@ -236,6 +280,7 @@ async def evaluate_rubric_in_context(
     task_prompt: str,
     llm_config: LLMConfig,
     *,
+    meta_rubric: Rubric | str | os.PathLike[str] | None = None,
     display: DisplayMode | None = None,
     output_html_path: Path | str | None = None,
 ) -> EnsembleEvaluationReport:
@@ -252,6 +297,12 @@ async def evaluate_rubric_in_context(
         llm_config: LLM configuration for the evaluation. The meta-judge must be an LLM:
             meta-rubric evaluation works from its explanations, which a decision model
             (``DecisionModelConfig``) does not produce.
+        meta_rubric: A custom meta-rubric to evaluate against in place of the packaged
+            in-context one: a ``Rubric``, or the path of a rubric file (``.json``,
+            ``.yaml`` or ``.yml``). Its criteria are graded like any rubric's, with the
+            rubric under review as the submission, and its guidelines, when it has
+            them, reach the meta-judge. Sections in a file group the criteria in the
+            display. ``None`` (default) uses the packaged meta-rubric.
         display: Output format - None for no display, "stdout" for terminal,
             "html" for HTML file.
         output_html_path: Path for HTML output (required when display="html").
@@ -260,15 +311,19 @@ async def evaluate_rubric_in_context(
         EnsembleEvaluationReport with score, raw_score, and per-criterion verdicts.
 
     Raises:
-        ValueError: If llm_config is a decision model, or if display="html" but
-            output_html_path is not provided.
+        ValueError: If llm_config is a decision model, if display="html" but
+            output_html_path is not provided, or if meta_rubric has no criteria.
+        TypeError: If meta_rubric is not a Rubric, a path or None.
     """
     if isinstance(llm_config, DecisionModelConfig):
         raise _not_an_llm("llm_config")
     if display == "html" and output_html_path is None:
         raise ValueError("output_html_path is required when display='html'")
 
-    meta_rubric = get_in_context_meta_rubric()
+    if meta_rubric is None:
+        meta_rubric, meta_rubric_path = get_in_context_meta_rubric(), _IN_CONTEXT_META_RUBRIC_PATH
+    else:
+        meta_rubric, meta_rubric_path = _resolve_meta_rubric(meta_rubric)
     grader = CriterionGrader(
         judge_model_config=llm_config,
         binary_response_format=MetaCriterionJudgment,
@@ -290,7 +345,7 @@ async def evaluate_rubric_in_context(
         rubric_summary = f"{_rubric_summary(rubric)}\nTask: {prompt_preview}"
         display_meta_rubric_result(
             result,
-            _IN_CONTEXT_META_RUBRIC_PATH,
+            meta_rubric_path,
             title="In-Context Evaluation (rubric + task prompt)",
             rubric_summary=rubric_summary,
             mode=display,

@@ -174,7 +174,7 @@ Offline confidence-cascade tools, exported from `autorubric`. `escalation.py` im
 
 | Type | Purpose |
 | --- | --- |
-| `ImprovementConfig` | eval_llm, revision_llm, mode, strategy (`"meta_rubric"` or `"held_out"`), validation_data, convergence_fn, custom prompts. `__post_init__` calls `_reject_decision_models()`, which rejects a decision model with `ValueError` (message from `_not_an_llm`): an `eval_llm` that is a `DecisionModelConfig` or holds a `JudgeSpec` of one (`_check_eval_llm`, naming the judge), or a `revision_llm` that is one (`_check_revision_llm`) — meta-rubric evaluation and revision work from generated text. `ImprovementRunner.run()` re-runs the check before any call, and `_get_eval_llm_config` raises the same for an `eval_llm` reassigned afterwards; the full roster of rejecting entry points is in [Key Conventions](conventions.md) |
+| `ImprovementConfig` | eval_llm, revision_llm, mode, strategy (`"meta_rubric"` or `"held_out"`), validation_data, convergence_fn, custom prompts, `meta_rubric` (last field; a custom meta-rubric for the `meta_rubric` strategy's quality evaluation, `None` for the packaged one). `__post_init__` calls `_reject_decision_models()`, which rejects a decision model with `ValueError` (message from `_not_an_llm`): an `eval_llm` that is a `DecisionModelConfig` or holds a `JudgeSpec` of one (`_check_eval_llm`, naming the judge), or a `revision_llm` that is one (`_check_revision_llm`) — meta-rubric evaluation and revision work from generated text. `ImprovementRunner.run()` re-runs the check before any call, and `_get_eval_llm_config` raises the same for an `eval_llm` reassigned afterwards; the full roster of rejecting entry points is in [Key Conventions](conventions.md) |
 | `ImprovementResult` | original/final/best rubric, iterations, best_iteration, convergence_reason, total_completion_cost |
 | `ImprovementRunner` | Full-control runner class following the EvalRunner pattern |
 | `ImprovementProgressDisplay` | Rich progress display: bar, issues table, rubric panel, summary table |
@@ -197,6 +197,7 @@ Offline confidence-cascade tools, exported from `autorubric`. `escalation.py` im
 | --- | --- |
 | `evaluate_rubric_standalone` | Evaluate rubric quality in isolation (clarity, structure, etc.); shows `Rubric.guidelines`, when present, to the meta-judge (see [Improvement Loop](improvement-loop.md)) |
 | `evaluate_rubric_in_context` | Evaluate rubric quality relative to a task prompt; guidelines as in `evaluate_rubric_standalone` |
+| `_resolve_meta_rubric` | Custom meta-rubric for the two functions above (`meta_rubric=`: a `Rubric` or a rubric file path; `None` keeps the packaged one through the getters) → `(Rubric, Path \| None)`; `TypeError` for another type, `ValueError` for no criteria (private; see [Improvement Loop](improvement-loop.md)) |
 | `get_standalone_meta_rubric` | Load the standalone meta-rubric as a Rubric object |
 | `get_in_context_meta_rubric` | Load the in-context meta-rubric as a Rubric object |
 | `improve_rubric` | Convenience wrapper for iterative rubric improvement |
