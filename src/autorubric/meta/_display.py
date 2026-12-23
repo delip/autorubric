@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+import yaml
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
@@ -21,16 +22,34 @@ if TYPE_CHECKING:
 DisplayMode = Literal["stdout", "html"]
 
 
-def _load_section_mapping(meta_rubric_path: Path) -> dict[str, str]:
-    """Load criterion name to section name mapping from meta rubric JSON."""
+def _load_section_mapping(meta_rubric_path: Path | None) -> dict[str, str]:
+    """Map criterion names to section names for a meta-rubric file.
+
+    Reads any rubric file ``Rubric.from_file`` accepts (``.json``, ``.yaml`` or ``.yml``).
+    Sections are read from ``sections`` at the top level or under ``rubric``; a file in
+    another form has no sections and gives an empty mapping, as does ``None`` (a
+    meta-rubric passed as a ``Rubric`` object, which does not carry sections).
+    """
+    if meta_rubric_path is None:
+        return {}
+
     with open(meta_rubric_path, encoding="utf-8") as f:
-        data = json.load(f)
+        if Path(meta_rubric_path).suffix.lower() in (".yaml", ".yml"):
+            data = yaml.safe_load(f)
+        else:
+            data = json.load(f)
+
+    if isinstance(data, dict) and isinstance(data.get("rubric"), dict):
+        data = data["rubric"]
+    sections = data.get("sections", []) if isinstance(data, dict) else []
 
     mapping = {}
-    for section in data.get("rubric", {}).get("sections", []):
+    for section in sections if isinstance(sections, list) else []:
+        if not isinstance(section, dict):
+            continue
         section_name = section.get("name", "Unknown")
         for criterion in section.get("criteria", []):
-            crit_name = criterion.get("name")
+            crit_name = criterion.get("name") if isinstance(criterion, dict) else None
             if crit_name:
                 mapping[crit_name] = section_name
     return mapping
@@ -80,13 +99,18 @@ def _group_criteria_by_section(
     result: EnsembleEvaluationReport,
     section_mapping: dict[str, str],
 ) -> tuple[dict[str, list], list[tuple[str, str, str]]]:
-    """Group criteria by section and collect issues."""
+    """Group criteria by section and collect issues.
+
+    A criterion the mapping does not name goes under "Other"; with an empty mapping (a
+    meta-rubric without sections) every criterion goes under "Criteria".
+    """
     sections: dict[str, list] = {}
     issues_found: list[tuple[str, str, str]] = []
+    unmapped_section = "Other" if section_mapping else "Criteria"
 
     for cr in result.report or []:
         crit_name = cr.criterion.name or "unnamed"
-        section_name = section_mapping.get(crit_name, "Other")
+        section_name = section_mapping.get(crit_name, unmapped_section)
         if section_name not in sections:
             sections[section_name] = []
         sections[section_name].append(cr)
@@ -104,7 +128,7 @@ def _group_criteria_by_section(
 
 def display_to_stdout(
     result: EnsembleEvaluationReport,
-    meta_rubric_path: Path,
+    meta_rubric_path: Path | None,
     title: str,
     rubric_summary: str | None = None,
 ) -> None:
@@ -217,7 +241,7 @@ def _color_to_css(color: str) -> str:
 
 def render_to_html(
     result: EnsembleEvaluationReport,
-    meta_rubric_path: Path,
+    meta_rubric_path: Path | None,
     title: str,
     rubric_summary: str | None = None,
 ) -> str:
@@ -516,7 +540,7 @@ def _fmt_int(value: int | None) -> str:
 
 def display_meta_rubric_result(
     result: EnsembleEvaluationReport,
-    meta_rubric_path: Path,
+    meta_rubric_path: Path | None,
     title: str,
     rubric_summary: str | None = None,
     *,
@@ -527,7 +551,9 @@ def display_meta_rubric_result(
 
     Args:
         result: The evaluation result to display.
-        meta_rubric_path: Path to the meta-rubric JSON file (for section mapping).
+        meta_rubric_path: Path to the meta-rubric file, read for the sections that group
+            the criteria. ``None`` for a meta-rubric without a file: its criteria are
+            shown as one group.
         title: Title for the report.
         rubric_summary: Optional summary text.
         mode: Display mode - "stdout" for terminal, "html" for HTML file.

@@ -119,6 +119,44 @@ in_context = get_in_context_meta_rubric()
 print(f"In-context meta-rubric: {len(in_context.rubric)} criteria")
 ```
 
+## Using a Custom Meta-Rubric
+
+Both evaluation functions take `meta_rubric=`, which replaces the packaged meta-rubric with your own. Pass a `Rubric`, or the path of a rubric file (`.json`, `.yaml` or `.yml`, in any format `Rubric.from_file` reads). The rubric under review is the submission, and each criterion of your meta-rubric is a statement about it.
+
+```python
+from autorubric import Criterion, Rubric
+from autorubric.meta import evaluate_rubric_standalone
+
+meta_rubric = Rubric(
+    [
+        Criterion(
+            name="states_boundary",
+            weight=10.0,
+            requirement="Every criterion states where a passing response ends and a failing one begins.",
+        ),
+        Criterion(
+            name="quotes_examples",
+            weight=-5.0,
+            requirement="A criterion quotes a worked example in place of stating a rule.",
+        ),
+    ],
+    guidelines="Judge each criterion of the rubric separately before answering.",
+)
+
+result = await evaluate_rubric_standalone(rubric, llm_config, meta_rubric=meta_rubric)
+```
+
+A few things follow from the meta-rubric being an ordinary rubric.
+
+- A criterion with a positive weight describes a quality the rubric should have. A criterion with a negative weight describes an anti-pattern, and counts against the rubric when it is `MET`.
+- The meta-rubric's `guidelines`, when it has them, reach the meta-judge with every criterion.
+- With `evaluate_rubric_in_context`, the meta-judge also sees the task prompt, so the criteria can refer to the task.
+- A meta-rubric file with `sections` has its criteria grouped by section in the terminal and HTML display. A `Rubric` object carries no sections, so its criteria are shown as one group.
+
+To start from the packaged criteria, load them with `get_standalone_meta_rubric()` or `get_in_context_meta_rubric()` and build a new `Rubric` from the criteria you want to keep plus your own.
+
+`improve_rubric` and `ImprovementConfig` accept the same argument; see [Rubric Improvement](meta-improvement.md#custom-meta-rubric).
+
 ---
 
 ## evaluate_rubric_standalone
