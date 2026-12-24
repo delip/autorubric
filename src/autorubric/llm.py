@@ -1568,6 +1568,7 @@ class LLMClient:
         shared_prefix: Content | None = None,
         pre_1_7_user_prompt: str | None = None,
         pre_1_7_system_prompt: str | None = None,
+        earlier_system_prompt: str | None = None,
         **kwargs: Any,
     ) -> str | T | GenerateResult:
         """Generate LLM response with optional structured output.
@@ -1605,6 +1606,13 @@ class LLMClient:
                 compatibility and planned for removal in 2.0.0.
             pre_1_7_system_prompt: The text ``system_prompt`` had before 1.7.0 for that lookup,
                 when it differs.
+            earlier_system_prompt: The text ``system_prompt`` had in releases from 1.7.0 up to
+                1.9.2, when it differs: a multi-choice call whose criteria do not all offer an
+                NA option then got ``MULTI_CHOICE_SYSTEM_PROMPT`` all the same. On a
+                response-cache miss, the key of that text with ``user_prompt`` is read too,
+                and it stands in for ``system_prompt`` in the pre-1.7.0 lookup unless
+                ``pre_1_7_system_prompt`` is given. Nothing is written under it. Kept for
+                backward compatibility and planned for removal in 2.0.0.
             **kwargs: Override any LLMConfig parameters for this call. In particular,
                 ``temperature`` accepts a float to send for this call, or None to omit it
                 so the provider's default applies (regardless of ``config.temperature``).
@@ -1647,6 +1655,18 @@ class LLMClient:
                 kwargs,
             )
             cached = cache.get(cache_key)
+            if cached is None and earlier_system_prompt is not None:
+                # Backward compatibility: read a reply cached under the system prompt an
+                # earlier release sent for this call. Nothing is written under that key.
+                cached = cache.get(
+                    self._cache_key(
+                        self.config.model,
+                        earlier_system_prompt,
+                        user,
+                        response_format,
+                        kwargs,
+                    )
+                )
             if cached is None and pre_1_7_user_prompt is not None:
                 # Backward compatibility: read a reply cached before 1.7.0, whose key hashed
                 # the old layout. Nothing is written under that key, and 2.0.0 is planned to
@@ -1654,7 +1674,7 @@ class LLMClient:
                 cached = cache.get(
                     self._cache_key(
                         self.config.model,
-                        pre_1_7_system_prompt or system_prompt,
+                        pre_1_7_system_prompt or earlier_system_prompt or system_prompt,
                         pre_1_7_user_prompt,
                         response_format,
                         kwargs,

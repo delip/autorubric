@@ -198,6 +198,14 @@ grader_forced_choice = CriterionGrader(
     `auto_na_option=False` removes the abstain channel for multi-choice criteria that
     didn't author one, forcing a scored option.
 
+The default judge prompt mentions an abstain option only when the judge can select one. A
+criterion that has an NA option, its own or the added one, is judged with instructions on when
+to select it. A criterion without one, under `auto_na_option=False`, is judged with
+instructions that every listed option is an answer and that the closest one is to be selected.
+An option counts as an NA option by its `na` flag, not by its label, so a scored option labelled
+"Not applicable" is treated as an answer. A custom `multi_choice_system_prompt` is sent as
+given. See [Judge instructions and the NA option](../api/multi-choice.md#judge-instructions-and-the-na-option).
+
 The added option's label is also a valid ground-truth label. When a judge chooses it,
 `fill_ground_truth` records `"Cannot assess / not applicable"`, and the dataset still loads
 with `RubricDataset.from_json` / `from_file` although its rubric does not list that option.

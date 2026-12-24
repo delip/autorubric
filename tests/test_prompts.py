@@ -6,6 +6,8 @@ from autorubric.prompts import (
     GUIDELINES_BLOCK,
     MULTI_CHOICE_FEW_SHOT_ADDITION,
     MULTI_CHOICE_SYSTEM_PROMPT,
+    MULTI_CHOICE_SYSTEM_PROMPT_NO_NA,
+    MULTI_CHOICE_SYSTEM_PROMPT_SOME_NA,
     _binary_criterion_block,
     _few_shot_prefix,
     _format_multi_choice_examples,
@@ -20,6 +22,7 @@ from autorubric.prompts import (
     build_multi_choice_user_prompt,
     build_rubric_user_prompt,
     build_user_prompt,
+    multi_choice_system_prompt,
 )
 from autorubric.types import Criterion, CriterionOption, CriterionVerdict, FewShotExample
 
@@ -90,12 +93,107 @@ def test_scored_only_criterion_has_no_na_marker():
 
 
 def test_system_prompt_na_guidance_is_unconditional():
-    """The multi-choice system prompt presents the abstain channel unconditionally."""
+    """The prompt for criteria that all have an NA option presents the abstain channel."""
     # New, unconditional phrasing referencing the marked abstain option.
     assert "cannot assess / not applicable" in MULTI_CHOICE_SYSTEM_PROMPT
     assert "abstain" in MULTI_CHOICE_SYSTEM_PROMPT.lower()
     # The old conditional opener is gone.
     assert "Some options may be marked" not in MULTI_CHOICE_SYSTEM_PROMPT
+
+
+def _mc(*na_flags: bool) -> Criterion:
+    """A nominal criterion with one option per flag, an NA option where the flag is True."""
+    return Criterion(
+        name="q",
+        requirement="Which?",
+        weight=1.0,
+        scale_type="nominal",
+        options=[
+            CriterionOption(label=f"Option {i}", value=0.0 if na else 1.0, na=na)
+            for i, na in enumerate(na_flags)
+        ],
+    )
+
+
+_BINARY = Criterion(name="b", requirement="States X", weight=1.0)
+
+
+class TestSystemPromptFollowsTheNAOptionsOffered:
+    """A judge is told of an abstain option only as far as its call offers one."""
+
+    def test_no_na_prompt_names_no_abstain_option(self):
+        text = MULTI_CHOICE_SYSTEM_PROMPT_NO_NA
+        assert "None of the options is an abstain choice." in text
+        for phrase in ("NA option", "cannot assess", "not applicable", "N/A", "do not abstain"):
+            assert phrase not in text
+        # Every worked example that selects an NA option is left out.
+        assert text.count("Question: ") == MULTI_CHOICE_SYSTEM_PROMPT.count("Question: ") - 3
+
+    def test_no_na_prompt_keeps_the_rest(self):
+        """Outside its NA section, special cases and NA examples the text is the same."""
+        shared = (
+            "OPTION SELECTION:",
+            "Borderline between two options:",
+            "THINKING AND OUTPUT SECTIONS:",
+            "REFERENCE SUBMISSION (if provided):",
+            '{"selected_option": <number>, "explanation": "..."}',
+            "represents the lowest level of clarity",
+            "Return only raw JSON starting with {, no back-ticks, no 'json' prefix.",
+        )
+        for phrase in shared:
+            assert phrase in MULTI_CHOICE_SYSTEM_PROMPT
+            assert phrase in MULTI_CHOICE_SYSTEM_PROMPT_NO_NA
+        head = MULTI_CHOICE_SYSTEM_PROMPT.split('NA / "CANNOT ASSESS" OPTION:')[0]
+        assert MULTI_CHOICE_SYSTEM_PROMPT_NO_NA.startswith(head + "NO ABSTAIN OPTION:")
+
+    def test_some_na_prompt_differs_only_in_its_na_section(self):
+        start = 'NA / "CANNOT ASSESS" OPTION:'
+        end = "SPECIAL CASES:"
+        full, some = MULTI_CHOICE_SYSTEM_PROMPT, MULTI_CHOICE_SYSTEM_PROMPT_SOME_NA
+        assert full.split(start)[0] == some.split(start)[0]
+        assert full.split(end)[1] == some.split(end)[1]
+        section = some.split(start)[1].split(end)[0]
+        assert "A criterion may have one option marked" in section
+        assert "When a criterion offers no such option, it has no abstain channel" in section
+        assert "One option is marked" not in some
+
+    @pytest.mark.parametrize(
+        ("criteria", "expected"),
+        [
+            ([_mc(False, False, True)], MULTI_CHOICE_SYSTEM_PROMPT),
+            ([_mc(True, False, False)], MULTI_CHOICE_SYSTEM_PROMPT),
+            ([_mc(False, False)], MULTI_CHOICE_SYSTEM_PROMPT_NO_NA),
+            ([_mc(False, False), _mc(False, False, False)], MULTI_CHOICE_SYSTEM_PROMPT_NO_NA),
+            ([_mc(False, False, True), _mc(False, False, True)], MULTI_CHOICE_SYSTEM_PROMPT),
+            ([_mc(False, False, True), _mc(False, False)], MULTI_CHOICE_SYSTEM_PROMPT_SOME_NA),
+            ([_BINARY, _mc(False, False)], MULTI_CHOICE_SYSTEM_PROMPT_NO_NA),
+            ([_BINARY, _mc(False, False, True)], MULTI_CHOICE_SYSTEM_PROMPT),
+            ([_BINARY], MULTI_CHOICE_SYSTEM_PROMPT),
+            ([], MULTI_CHOICE_SYSTEM_PROMPT),
+        ],
+    )
+    def test_the_prompt_is_picked_by_the_na_options_of_the_call(self, criteria, expected):
+        assert multi_choice_system_prompt(criteria) == expected
+
+    def test_an_added_na_option_gives_the_unchanged_prompt(self):
+        """Under ``auto_na_option=True`` every criterion has one, so nothing changes."""
+        criterion = _mc(False, False).with_guaranteed_na_option()
+        assert multi_choice_system_prompt([criterion]) is MULTI_CHOICE_SYSTEM_PROMPT
+
+    def test_an_option_is_na_by_its_flag_not_its_label(self):
+        """An option that only reads as not applicable is an answer like any other."""
+        criterion = Criterion(
+            name="q",
+            requirement="Does the precondition hold, and if so is the answer right?",
+            weight=1.0,
+            scale_type="nominal",
+            options=[
+                CriterionOption(label="Right", value=1.0),
+                CriterionOption(label="Wrong", value=0.0),
+                CriterionOption(label="Not applicable: the precondition does not hold", value=0.0),
+            ],
+        )
+        assert multi_choice_system_prompt([criterion]) == MULTI_CHOICE_SYSTEM_PROMPT_NO_NA
 
 
 def _empty_submission_section() -> str:
