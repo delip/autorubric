@@ -2,10 +2,10 @@
 
 import numbers
 import operator
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Literal, Self, TypedDict
+from typing import Any, Literal, Self, TypedDict, get_args
 
 from pydantic import (
     BaseModel,
@@ -258,7 +258,10 @@ class CriterionOption(BaseModel):
 
     Attributes:
         label: Display text shown to the LLM judge.
-        value: Score value (0.0-1.0) when this option is selected. REQUIRED.
+        value: Score value (0.0-1.0) when this option is selected. Required for a scored
+            option. An NA option's value is not used in scoring, so an NA option validated
+            from a mapping (a rubric file, ``Rubric.from_dict``) may leave it out, and it is
+            then 0.0.
         na: If True, this option indicates "not applicable" and is treated like
             CANNOT_ASSESS (excluded from scoring).
 
@@ -280,6 +283,14 @@ class CriterionOption(BaseModel):
     label: str
     value: float
     na: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _default_na_value(cls, data: Any) -> Any:
+        """Give an NA option written without a ``value`` the value 0.0 (unused for NA)."""
+        if isinstance(data, Mapping) and data.get("na") is True and "value" not in data:
+            return {**data, "value": 0.0}
+        return data
 
     @model_validator(mode="after")
     def validate_value_range(self) -> "CriterionOption":
@@ -328,8 +339,10 @@ class Criterion(BaseModel):
         aggregation: For a multi-choice criterion, overrides the grader's
             ``ordinal_aggregation`` or ``nominal_aggregation`` (whichever matches
             ``scale_type``) with an ``OrdinalAggregation`` or ``NominalAggregation`` value.
-            If None, the grader's setting applies. Ignored for binary criteria, which
-            always use the grader's ``aggregation``.
+            A multi-choice criterion with any other value, or with a strategy of the other
+            scale type (``"median"`` on a nominal criterion), raises ``ValueError``.
+            If None, the grader's setting applies. Ignored, and not checked, for binary
+            criteria, which always use the grader's ``aggregation``.
 
     Example:
         >>> # Binary criterion (existing behavior)
@@ -586,7 +599,24 @@ class Criterion(BaseModel):
                         "its own label."
                     )
             self._check_canonical_na_label()
+            self._check_aggregation()
         return self
+
+    def _check_aggregation(self) -> None:
+        """Refuse an ``aggregation`` override that is not a strategy of ``scale_type``.
+
+        Multi-choice only: binary criteria never read the field.
+        """
+        if self.aggregation is None:
+            return
+        strategies = get_args(
+            OrdinalAggregation if self.scale_type == "ordinal" else NominalAggregation
+        )
+        if self.aggregation not in strategies:
+            raise ValueError(
+                f"aggregation must be one of {strategies} for a criterion with "
+                f"scale_type='{self.scale_type}'; got {self.aggregation!r}"
+            )
 
 
 class CriterionVerdict(str, Enum):

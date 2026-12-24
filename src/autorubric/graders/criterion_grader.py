@@ -408,6 +408,21 @@ def _check_llm_calls(llm_calls: object) -> None:
         raise ValueError(f"llm_calls must be one of {get_args(LLMCalls)}; got {llm_calls!r}")
 
 
+def _check_multi_choice_aggregation(name: str, strategy: object, strategies: Any) -> None:
+    """Refuse a multi-choice aggregation ``strategy`` that is not one of ``strategies``.
+
+    ``strategies`` is ``OrdinalAggregation`` or ``NominalAggregation``, and ``name`` is what
+    the message calls the value. The one check of the grader's ``ordinal_aggregation`` and
+    ``nominal_aggregation`` settings and of the strategy each aggregation applies, so an
+    unknown strategy is never aggregated as another one.
+
+    Raises:
+        ValueError: If ``strategy`` is not one of the strategies.
+    """
+    if strategy not in get_args(strategies):
+        raise ValueError(f"{name} must be one of {get_args(strategies)}; got {strategy!r}")
+
+
 @dataclass
 class JudgeSpec:
     """Specification for a single judge in an ensemble.
@@ -1646,6 +1661,12 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
 
         # Checked before any client is built, as the settings below are.
         _check_llm_calls(llm_calls)
+        _check_multi_choice_aggregation(
+            "ordinal_aggregation", ordinal_aggregation, OrdinalAggregation
+        )
+        _check_multi_choice_aggregation(
+            "nominal_aggregation", nominal_aggregation, NominalAggregation
+        )
         # The seed enters every shuffle and few-shot RNG key as text, so a bool or a float
         # would key other draws than the equal integer. Any integer is kept as a plain int
         # (as ``FewShotConfig.seed`` is), so a numpy integer keys what the int does and the
@@ -4251,7 +4272,11 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
         score-minimizing tied option by weight sign via ``criterion.worst_option_among``
         (lowest value for weight ≥ 0, highest for weight < 0; lowest index on a value
         tie). ``min``/``max`` already resolve value ties to the lowest index.
+
+        Raises:
+            ValueError: If ``strategy`` is not an ``OrdinalAggregation`` value.
         """
+        _check_multi_choice_aggregation("ordinal aggregation", strategy, OrdinalAggregation)
         options = criterion.options or []
         values = [v.value for v in votes]
         weights = [v.weight for v in votes]
@@ -4260,9 +4285,7 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
         # explicit and narrows the type to ``int`` for the index-based strategies.
         indices = [v.selected_index for v in votes if v.selected_index is not None]
 
-        if strategy == "mean":
-            aggregated_value = sum(values) / len(values)
-        elif strategy == "median":
+        if strategy == "median":
             sorted_values = sorted(values)
             n = len(sorted_values)
             if n % 2 == 0:
@@ -4303,8 +4326,7 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
                 na=selected_option.na,
                 aggregated_value=selected_option.value,
             )
-        else:
-            # Default to mean
+        else:  # "mean": the check above leaves no other strategy
             aggregated_value = sum(values) / len(values)
 
         # Snap to nearest non-NA option by value; equidistant ties -> worst tied option
@@ -4344,7 +4366,11 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
         score-minimizing tied option by weight sign via ``criterion.worst_option_among``
         (lowest value for weight ≥ 0, highest for weight < 0; lowest index on a value
         tie) — deterministic, independent of judge order.
+
+        Raises:
+            ValueError: If ``strategy`` is not a ``NominalAggregation`` value.
         """
+        _check_multi_choice_aggregation("nominal aggregation", strategy, NominalAggregation)
         options = criterion.options or []
         # Assessable votes always carry a concrete index (None is reserved for the
         # error-abstain, filtered out before aggregation). The guard makes that contract
@@ -4363,7 +4389,7 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
                     weight_per_idx.get(v.selected_index, 0.0) + v.weight
                 )
             most_common_idx = criterion.worst_option_among(_top_tied_keys(weight_per_idx))
-        elif strategy == "unanimous":
+        else:  # "unanimous": the check above leaves no other strategy
             unique_indices = set(indices)
             if len(unique_indices) == 1:
                 most_common_idx = indices[0]

@@ -63,6 +63,8 @@ options:
     na: true
 ```
 
+An NA option needs no `value`, since it is left out of scoring. Every other option must have one.
+
 ## Option Labels
 
 Each option needs its own label. Labels are compared ignoring case and surrounding
@@ -121,6 +123,19 @@ The three knobs are independent. For ordinal criteria, `min`/`max` are the conse
 permissive analogs of binary `unanimous`/`any` (lowest/highest option any judge selected).
 For nominal criteria, `unanimous` abstains via the NA option on disagreement (falling back
 to `mode` and warning if there is no NA option).
+
+A multi-choice criterion can set its own strategy with `aggregation`, which replaces the
+grader's `ordinal_aggregation` or `nominal_aggregation` for that criterion. The value must be
+a strategy of the criterion's `scale_type`. Any other value raises `ValueError` when the
+rubric is loaded, for example `"median"` on a nominal criterion.
+
+```yaml
+- name: tone
+  requirement: "Which tone does the reply take?"
+  scale_type: nominal
+  aggregation: unanimous
+  options: [...]
+```
 
 ## Position Bias Mitigation
 
