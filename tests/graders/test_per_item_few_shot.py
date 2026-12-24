@@ -81,6 +81,7 @@ from autorubric.prompts import (
     GRADER_SYSTEM_PROMPT_DEFAULT,
     MULTI_CHOICE_FEW_SHOT_ADDITION,
     MULTI_CHOICE_SYSTEM_PROMPT,
+    MULTI_CHOICE_SYSTEM_PROMPT_NO_NA,
     RUBRIC_JUDGMENT_EXAMPLES,
     build_rubric_system_prompt,
 )
@@ -1133,8 +1134,9 @@ class TestGradedRubricDiffersFromTraining:
         assert "<judgment" not in prompt
         assert "</criteria>\n\n<input>" in prompt
         assert EXAMPLES_SENTENCE not in system_prompt
+        # The grader adds no NA option here, so the guide names no abstain option.
         assert system_prompt == build_rubric_system_prompt(
-            None, MULTI_CHOICE_SYSTEM_PROMPT + MULTI_CHOICE_FEW_SHOT_ADDITION
+            None, MULTI_CHOICE_SYSTEM_PROMPT_NO_NA + MULTI_CHOICE_FEW_SHOT_ADDITION
         )
 
 

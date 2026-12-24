@@ -79,6 +79,31 @@ of the added option would be read back as your scored option. Rename the option,
 `na: true` if it is meant as the criterion's abstain option. A criterion with its own NA option
 gets none added, so there a scored option may use the label.
 
+## Judge instructions and the NA option
+
+The default system prompt of an LLM judge describes an abstain option only when the judge can
+select one. Which text is sent depends on the NA options of the criteria in the call.
+
+| Criteria in the call | What the judge is told |
+|---|---|
+| Every criterion has an NA option. This is always so under the default `auto_na_option=True`. | One option is the abstain channel, with rules for when to select it. |
+| No criterion has an NA option (`auto_na_option=False` and none written into the rubric). | No option is an abstain choice. Every listed option is an answer, and the closest one is selected. For an empty submission that no option describes, the judge selects the closest option and says so in its explanation. |
+| Some criteria have one and some do not (one call for the whole rubric, `llm_calls="per_item"`, under `auto_na_option=False`). | A criterion may have an abstain option. One without it has no abstain channel. |
+
+An option is an NA option when it has `na: true`. Its label does not decide this, so a scored
+option labelled "Not applicable" in a criterion with no NA option is presented as an answer like
+the others. A custom `multi_choice_system_prompt` is sent as given in every case.
+
+Graders with the default `auto_na_option=True` send the prompt they sent in earlier releases.
+With `auto_na_option=False`, releases up to 1.9.2 sent the first text to every judge, which told
+a judge of an option it was not offered. Replies cached by those releases are still read from
+the response cache. To have such criteria judged again under the new text, clear the cache or
+set a new `cache_dir`.
+
+The three texts are `MULTI_CHOICE_SYSTEM_PROMPT`, `MULTI_CHOICE_SYSTEM_PROMPT_NO_NA` and
+`MULTI_CHOICE_SYSTEM_PROMPT_SOME_NA` in `autorubric.prompts`, and
+`multi_choice_system_prompt(criteria)` returns the one for a list of criteria.
+
 ## Ensemble Aggregation
 
 ```python

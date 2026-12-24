@@ -72,11 +72,15 @@ BUILDERS_DIR = GOLDEN_DIR / "builders"
 GRADER_CALLS_PATH = GOLDEN_DIR / "grader_calls.json"
 
 # Every prompt constant of ``autorubric.prompts`` at capture time. Listed explicitly (not
-# discovered) so constants added later do not need a pre-existing golden.
+# discovered) so constants added later do not need a pre-existing golden. The two
+# ``MULTI_CHOICE_SYSTEM_PROMPT_*_NA`` variants were added, with their goldens, when the
+# default multi-choice system prompt began to follow the NA options a call offers.
 PROMPT_CONSTANT_NAMES = (
     "GRADER_SYSTEM_PROMPT_DEFAULT",
     "FEW_SHOT_SYSTEM_PROMPT_ADDITION",
     "MULTI_CHOICE_SYSTEM_PROMPT",
+    "MULTI_CHOICE_SYSTEM_PROMPT_NO_NA",
+    "MULTI_CHOICE_SYSTEM_PROMPT_SOME_NA",
     "MULTI_CHOICE_FEW_SHOT_ADDITION",
     "RUBRIC_REVISION_SYSTEM_PROMPT",
     "RUBRIC_REVISION_USER_PROMPT_TEMPLATE",

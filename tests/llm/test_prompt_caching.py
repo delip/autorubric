@@ -348,6 +348,51 @@ class TestResponseCacheFallback:
         completion.assert_called_once()
 
     @pytest.mark.asyncio
+    async def test_reply_cached_under_an_earlier_system_prompt_hits(self, tmp_path: Path) -> None:
+        self._seed(tmp_path, _key_written_by_1_6("gpt-5.6-luna", "EARLIER", PROMPT), "kept")
+        reply, completion = await self._generate(
+            self._client(tmp_path), earlier_system_prompt="EARLIER"
+        )
+        assert reply == "kept"
+        completion.assert_not_called()
+        with diskcache.Cache(directory=str(tmp_path)) as cache:
+            assert list(cache.iterkeys()) == [
+                _key_written_by_1_6("gpt-5.6-luna", "EARLIER", PROMPT)
+            ]
+
+    @pytest.mark.asyncio
+    async def test_current_system_prompt_wins_over_the_earlier_one(self, tmp_path: Path) -> None:
+        self._seed(tmp_path, _key_written_by_1_6("gpt-5.6-luna", "EARLIER", PROMPT), "kept")
+        self._seed(tmp_path, _key_written_by_1_6("gpt-5.6-luna", "SYS", PROMPT), "new reply")
+        reply, _ = await self._generate(self._client(tmp_path), earlier_system_prompt="EARLIER")
+        assert reply == "new reply"
+
+    @pytest.mark.asyncio
+    async def test_the_earlier_system_prompt_is_not_read_unless_given(self, tmp_path: Path) -> None:
+        self._seed(tmp_path, _key_written_by_1_6("gpt-5.6-luna", "EARLIER", PROMPT), "kept")
+        reply, completion = await self._generate(self._client(tmp_path))
+        assert reply == "ok"
+        completion.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_pre_1_7_lookup_uses_the_earlier_system_prompt(self, tmp_path: Path) -> None:
+        self._seed(tmp_path, _key_written_by_1_6("gpt-5.6-luna", "EARLIER", self.OLD), "old reply")
+        reply, completion = await self._generate(
+            self._client(tmp_path), earlier_system_prompt="EARLIER"
+        )
+        assert reply == "old reply"
+        completion.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_pre_1_7_system_prompt_wins_in_the_pre_1_7_lookup(self, tmp_path: Path) -> None:
+        self._seed(tmp_path, _key_written_by_1_6("gpt-5.6-luna", "PRE17", self.OLD), "old reply")
+        reply, completion = await self._generate(
+            self._client(tmp_path), earlier_system_prompt="EARLIER", pre_1_7_system_prompt="PRE17"
+        )
+        assert reply == "old reply"
+        completion.assert_not_called()
+
+    @pytest.mark.asyncio
     async def test_use_cache_false_skips_the_fallback(self, tmp_path: Path) -> None:
         self._seed(tmp_path, _key_written_by_1_6("gpt-5.6-luna", "SYS", self.OLD), "old reply")
         reply, completion = await self._generate(self._client(tmp_path), use_cache=False)

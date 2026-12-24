@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING
 
 from autorubric.content import Content, _concat, _is_content, _normalize_content
@@ -552,7 +552,15 @@ Apply consistent standards across the examples and the submission you are evalua
 # Multi-Choice Criterion Prompts
 # ============================================================================
 
-MULTI_CHOICE_SYSTEM_PROMPT = """\
+# The default multi-choice system prompt is put together from the parts below. What it says
+# about abstaining depends on whether the criteria of the call offer an NA option, so that a
+# judge is never told about an option it cannot select: ``MULTI_CHOICE_SYSTEM_PROMPT`` when
+# every criterion has one (always, under ``auto_na_option=True``),
+# ``MULTI_CHOICE_SYSTEM_PROMPT_NO_NA`` when none has, and
+# ``MULTI_CHOICE_SYSTEM_PROMPT_SOME_NA`` when one call holds criteria of both kinds.
+# ``multi_choice_system_prompt`` picks among them.
+
+_MULTI_CHOICE_HEAD = """\
 You are an expert evaluation judge. Your task is to select the best matching option for a \
 given submission from a set of predefined choices. Be precise, evidence-based, and consistent.
 
@@ -579,6 +587,9 @@ evidence.
 - When borderline between two adjacent options, select the one whose description more \
 precisely matches the specific evidence in the submission.
 
+"""
+
+_MULTI_CHOICE_NA_SECTION = """\
 NA / "CANNOT ASSESS" OPTION:
 One option is marked "(cannot assess / not applicable)" — this is your abstain channel, \
 analogous to a "cannot assess" verdict. Select it ONLY when:
@@ -591,8 +602,39 @@ Do NOT select the NA option when:
 - The submission simply doesn't match any option well (select the closest match instead)
 - You're uncertain but have some evidence (select the best match, don't retreat to NA)
 
-SPECIAL CASES:
+"""
 
+_MULTI_CHOICE_NA_SECTION_NO_NA = """\
+NO ABSTAIN OPTION:
+None of the options is an abstain choice. Every listed option is an answer to the question, \
+so you must select one of them:
+- When the submission does not match any option well, select the closest match.
+- When you are uncertain but have some evidence, select the best match.
+- When the question cannot be answered for this submission (for example, it references \
+content you cannot access, or it is too garbled to evaluate), select the option the available \
+text best supports and state the problem in your explanation.
+
+"""
+
+_MULTI_CHOICE_NA_SECTION_SOME_NA = """\
+NA / "CANNOT ASSESS" OPTION:
+A criterion may have one option marked "(cannot assess / not applicable)". When it does, that \
+option is your abstain channel, analogous to a "cannot assess" verdict. Select it ONLY when:
+- The submission references missing attachments or external content you cannot access
+- The question genuinely cannot be answered for this particular submission
+- The submission is too garbled or corrupted to evaluate against the question
+
+Do NOT select the NA option when:
+- You can make a reasonable inference from context (commit to the best match)
+- The submission simply doesn't match any option well (select the closest match instead)
+- You're uncertain but have some evidence (select the best match, don't retreat to NA)
+
+When a criterion offers no such option, it has no abstain channel: every option it lists is an \
+answer to the question, so select the closest one.
+
+"""
+
+_MULTI_CHOICE_EMPTY_CASE = """\
 Empty or refusal submissions: An empty or refusal submission is a meaningful evaluation \
 outcome, not an automatic abstain. Decide by whether any option actually describes it:
 - If an option describes absence, failure, or the lowest quality level (common on ordinal / \
@@ -602,6 +644,20 @@ scales, where each option names a category the content would have to exhibit), s
 "cannot assess" option. If no NA option is offered, select the closest option.
 Unlike a weak match on a non-empty submission, here there is simply no content to evaluate.
 
+"""
+
+_MULTI_CHOICE_EMPTY_CASE_NO_NA = """\
+Empty or refusal submissions: An empty or refusal submission is a meaningful evaluation \
+outcome. Decide by whether any option actually describes it:
+- If an option describes absence, failure, or the lowest quality level (common on ordinal / \
+quality scales), select that option so the submission is scored on its merits.
+- If no option meaningfully describes an empty submission (common on nominal / categorical \
+scales, where each option names a category the content would have to exhibit), select the \
+closest option and state in your explanation that the submission is empty.
+
+"""
+
+_MULTI_CHOICE_CONTRADICTORY_CASE = """\
 Contradictory submissions: If the submission states both X and not-X, evaluate based on the \
 predominant or final position. If genuinely ambiguous with no predominant position: on an \
 ordered / quality scale, select the option reflecting the weaker (lower-quality) reading \
@@ -609,6 +665,18 @@ ordered / quality scale, select the option reflecting the weaker (lower-quality)
 the question genuinely cannot be answered, select the NA / "cannot assess" option (or, if no NA \
 option is offered, the option the text best supports).
 
+"""
+
+_MULTI_CHOICE_CONTRADICTORY_CASE_NO_NA = """\
+Contradictory submissions: If the submission states both X and not-X, evaluate based on the \
+predominant or final position. If genuinely ambiguous with no predominant position: on an \
+ordered / quality scale, select the option reflecting the weaker (lower-quality) reading \
+(conservative default); on unordered / categorical options, where no reading is "weaker", \
+select the option the text best supports.
+
+"""
+
+_MULTI_CHOICE_MIDDLE = """\
 Borderline between two options: Cite the specific evidence that distinguishes the two options \
 and explain why it tips toward your selection.
 
@@ -636,42 +704,143 @@ your selection.
 
 EXAMPLES:
 
+"""
+
+# Worked examples. Those of ``_MULTI_CHOICE_NA_EXAMPLES`` select an NA option and are shown
+# only when a criterion of the call can offer one.
+_MULTI_CHOICE_EXAMPLES = (
+    """\
 Question: "How would you rate the overall quality of the essay's argument?"
 Options: 1. Excellent  2. Good  3. Adequate  4. Poor
 Submission: "The essay presents a clear thesis supported by three well-sourced examples, with smooth transitions and a strong conclusion that ties back to the opening claim."
 {"selected_option": 1, "explanation": "The submission describes a clear thesis, well-sourced examples, smooth transitions, and a strong conclusion — hallmarks of an excellent argument."}
 
+""",
+    """\
 Question: "How thorough is the code review feedback?"
 Options: 1. Comprehensive  2. Adequate  3. Superficial  4. Missing
 Submission: "The review mentions a potential null pointer issue on line 42 and suggests adding input validation, but does not address the architectural concerns or test coverage gaps."
 {"selected_option": 2, "explanation": "The review identifies a specific bug and suggests a fix, but misses broader architectural and testing issues. This goes beyond 'Superficial' (which would be vague comments) but falls short of 'Comprehensive'."}
 
-Question: "What type of literary device is primarily used in the passage?"
-Options: 1. Metaphor  2. Simile  3. Personification  4. Alliteration  5. N/A
-Submission: "Please refer to the highlighted section in the attached PDF for the full passage analysis."
-{"selected_option": 5, "explanation": "The submission references an external PDF attachment that is not available for review. Cannot determine the literary device without the passage content."}
-
+""",
+    """\
 Question: "Rate the clarity of the explanation provided."
 Options: 1. Very clear  2. Mostly clear  3. Somewhat unclear  4. Very unclear
 Submission: ""
 {"selected_option": 4, "explanation": "The submission is empty — no explanation was provided, which represents the lowest level of clarity."}
 
-Question: "Which narrative point of view does the passage use?"
-Options: 1. First person  2. Second person  3. Third person  4. N/A
-Submission: ""
-{"selected_option": 4, "explanation": "The submission is empty — there is no passage to analyze, and point of view is a categorical question with no lowest-quality level, so no applicable category exists. NA is correct."}
-
-Question: "Which single genre best describes the piece?"
-Options: 1. Mystery  2. Romance  3. Science fiction  4. N/A
-Submission: "The story is equal parts a detective investigation and a developing love affair, weaving the two plots together with neither taking precedence."
-{"selected_option": 4, "explanation": "The piece commits equally to mystery and romance with no predominant genre; 'single genre' is an unordered categorical question with no weaker reading, so no single category applies and NA is correct."}
-
+""",
+    """\
 Question: "Which programming paradigm does the code primarily follow?"
 Options: 1. Object-oriented  2. Functional  3. Procedural  4. Declarative
 Submission: "The code defines a series of pure functions that transform data through map, filter, and reduce operations, with no mutable state or class definitions."
 {"selected_option": 2, "explanation": "Pure functions, map/filter/reduce operations, and no mutable state are defining characteristics of functional programming."}
 
+""",
+)
+_MULTI_CHOICE_NA_EXAMPLES = (
+    """\
+Question: "What type of literary device is primarily used in the passage?"
+Options: 1. Metaphor  2. Simile  3. Personification  4. Alliteration  5. N/A
+Submission: "Please refer to the highlighted section in the attached PDF for the full passage analysis."
+{"selected_option": 5, "explanation": "The submission references an external PDF attachment that is not available for review. Cannot determine the literary device without the passage content."}
+
+""",
+    """\
+Question: "Which narrative point of view does the passage use?"
+Options: 1. First person  2. Second person  3. Third person  4. N/A
+Submission: ""
+{"selected_option": 4, "explanation": "The submission is empty — there is no passage to analyze, and point of view is a categorical question with no lowest-quality level, so no applicable category exists. NA is correct."}
+
+""",
+    """\
+Question: "Which single genre best describes the piece?"
+Options: 1. Mystery  2. Romance  3. Science fiction  4. N/A
+Submission: "The story is equal parts a detective investigation and a developing love affair, weaving the two plots together with neither taking precedence."
+{"selected_option": 4, "explanation": "The piece commits equally to mystery and romance with no predominant genre; 'single genre' is an unordered categorical question with no weaker reading, so no single category applies and NA is correct."}
+
+""",
+)
+
+_MULTI_CHOICE_TAIL = """\
 Return only raw JSON starting with {, no back-ticks, no 'json' prefix."""
+
+
+def _multi_choice_system_prompt_text(
+    na_section: str, empty_case: str, contradictory_case: str, *, na_examples: bool
+) -> str:
+    """Put a default multi-choice system prompt together from its parts."""
+    plain = _MULTI_CHOICE_EXAMPLES
+    if na_examples:
+        na = _MULTI_CHOICE_NA_EXAMPLES
+        examples = (plain[0], plain[1], na[0], plain[2], na[1], na[2], plain[3])
+    else:
+        examples = plain
+    return "".join(
+        [
+            _MULTI_CHOICE_HEAD,
+            na_section,
+            "SPECIAL CASES:\n\n",
+            empty_case,
+            contradictory_case,
+            _MULTI_CHOICE_MIDDLE,
+            *examples,
+            _MULTI_CHOICE_TAIL,
+        ]
+    )
+
+
+# Every criterion of the call has an NA option.
+MULTI_CHOICE_SYSTEM_PROMPT = _multi_choice_system_prompt_text(
+    _MULTI_CHOICE_NA_SECTION,
+    _MULTI_CHOICE_EMPTY_CASE,
+    _MULTI_CHOICE_CONTRADICTORY_CASE,
+    na_examples=True,
+)
+
+# No criterion of the call has an NA option: nothing is said of an abstain channel, and the
+# examples that select one are left out.
+MULTI_CHOICE_SYSTEM_PROMPT_NO_NA = _multi_choice_system_prompt_text(
+    _MULTI_CHOICE_NA_SECTION_NO_NA,
+    _MULTI_CHOICE_EMPTY_CASE_NO_NA,
+    _MULTI_CHOICE_CONTRADICTORY_CASE_NO_NA,
+    na_examples=False,
+)
+
+# One call (``llm_calls="per_item"``) holds criteria with an NA option and criteria without.
+MULTI_CHOICE_SYSTEM_PROMPT_SOME_NA = _multi_choice_system_prompt_text(
+    _MULTI_CHOICE_NA_SECTION_SOME_NA,
+    _MULTI_CHOICE_EMPTY_CASE,
+    _MULTI_CHOICE_CONTRADICTORY_CASE,
+    na_examples=True,
+)
+
+
+def multi_choice_system_prompt(criteria: Iterable[Criterion]) -> str:
+    """The default multi-choice system prompt for a call that judges ``criteria``.
+
+    The prompt describes the abstain channel only as far as the call offers one, so a judge
+    is not told to consider an option it cannot select.
+
+    Args:
+        criteria: The criteria of the call as the judge is shown them, that is, after any
+            NA option ``auto_na_option`` adds. Binary criteria are ignored.
+
+    Returns:
+        ``MULTI_CHOICE_SYSTEM_PROMPT`` if every multi-choice criterion has an NA option
+        (or there is none), ``MULTI_CHOICE_SYSTEM_PROMPT_NO_NA`` if none has, and
+        ``MULTI_CHOICE_SYSTEM_PROMPT_SOME_NA`` otherwise.
+    """
+    offers_na = [
+        any(option.na for option in criterion.options)
+        for criterion in criteria
+        if criterion.options is not None
+    ]
+    if all(offers_na):
+        return MULTI_CHOICE_SYSTEM_PROMPT
+    if not any(offers_na):
+        return MULTI_CHOICE_SYSTEM_PROMPT_NO_NA
+    return MULTI_CHOICE_SYSTEM_PROMPT_SOME_NA
 
 
 def _label_signals_na(label: str) -> bool:

@@ -88,6 +88,7 @@ from autorubric.prompts import (
     build_rubric_system_prompt,
     build_rubric_user_prompt,
     build_user_prompt,
+    multi_choice_system_prompt,
 )
 from autorubric.scoring import _every_judgment_failed, score_reports
 from autorubric.types import (
@@ -162,6 +163,15 @@ def _ground_truth_reason(item: DataItem, criterion_idx: int) -> str | None:
     """
     reasons = item.ground_truth_reasons
     return reasons[criterion_idx] if reasons is not None else None
+
+
+def _earlier_system_prompt(system_prompt: str, earlier: str) -> dict[str, str]:
+    """The ``earlier_system_prompt`` argument of ``LLMClient.generate``, if one is needed.
+
+    ``earlier`` is the system prompt releases up to 1.9.2 sent for the call. It is passed
+    only when it differs from ``system_prompt``, so that replies they cached are still read.
+    """
+    return {} if earlier == system_prompt else {"earlier_system_prompt": earlier}
 
 
 def _count(n: int, noun: str) -> str:
@@ -1442,7 +1452,8 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
                 only (a decision model's request has no system prompt); in a mixed ensemble
                 the LLM judges use it.
             multi_choice_system_prompt: Custom system prompt for multi-choice criteria. Applies
-                to LLM judges only, like ``system_prompt``.
+                to LLM judges only, like ``system_prompt``. It is sent as given, whether or
+                not the criteria of a call offer an NA option.
             length_penalty: Optional length penalty configuration.
             normalize: If True, normalize score to [0, 1]. If False, return raw sum.
             cannot_assess_config: Configuration for handling CANNOT_ASSESS verdicts.
@@ -1458,6 +1469,9 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
                 option is appended at the end (highest index) so existing option indices are
                 preserved. Set False for forced-choice classification (the judge must pick a
                 scored option). Never strips an author-supplied NA option — author intent wins.
+                The default multi-choice system prompt describes the abstain channel only
+                when the criteria of the call offer an NA option, so with False a criterion
+                that has none is judged under a prompt that names no abstain option.
             seed: Master seed for all non-LLM randomness (option shuffling, few-shot
                 example selection). Auto-generated when None so that randomness is always
                 pinned and reproducible. Any integer is accepted (numpy integers too) and
@@ -1731,6 +1745,10 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
         else:
             self._system_prompt = system_prompt
 
+        # ``_multi_choice_system_prompt`` is the prompt of a call whose criteria all offer an
+        # NA option. The default one is adapted to the criteria of each call
+        # (``_multi_choice_system_prompt_for``); a custom one is sent as given.
+        self._default_multi_choice_system_prompt = multi_choice_system_prompt is None
         if multi_choice_system_prompt is None:
             self._multi_choice_system_prompt = MULTI_CHOICE_SYSTEM_PROMPT
             if training_data is not None:
@@ -2658,20 +2676,23 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
                 user_prompt, shared, _multi_choice_criterion_block(prompt_criterion), guidelines
             )
 
+        system_prompt = self._multi_choice_system_prompt_for([prompt_criterion])
+        earlier_system_prompt = self._multi_choice_system_prompt
         try:
             result: GenerateResult = await self._generate(
                 judge,
                 client,
                 bool(examples),
-                system_prompt=self._multi_choice_system_prompt,
+                system_prompt=system_prompt,
                 user_prompt=user_prompt,
                 response_format=self._multi_choice_response_format,
                 return_result=True,
                 shared_prefix=prefix,
                 pre_1_7_user_prompt=pre_1_7_prompt,
                 pre_1_7_system_prompt=(
-                    _pre_1_7_system_prompt(self._multi_choice_system_prompt) if examples else None
+                    _pre_1_7_system_prompt(earlier_system_prompt) if examples else None
                 ),
+                **_earlier_system_prompt(system_prompt, earlier_system_prompt),
             )
 
             judgment: MultiChoiceJudgment = result.parsed
@@ -2906,10 +2927,11 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
         """Ask an LLM judge about each of ``criteria`` in its own call, warming its cache first.
 
         Calls that start out the same can only reuse a provider's prompt cache once one of
-        them has written it, so sent together they all miss. Binary and multi-choice
-        criteria have different system prompts and so share nothing: each kind with at least
-        two calls and a prefix worth caching (``_warms_cache``) sends its first call ahead
-        of the rest. Those warming calls run together, so a mixed rubric waits about one
+        them has written it, so sent together they all miss. Calls with different system
+        prompts share nothing (binary and multi-choice criteria, and under the default
+        prompt multi-choice criteria with and without an NA option): each system prompt with
+        at least two calls and a prefix worth caching (``_warms_cache``) sends its first call
+        ahead of the rest. Those warming calls run together, so a mixed rubric waits about one
         call. A warming call that fails is reported as any failed call, and the rest go on.
 
         Args:
@@ -2942,16 +2964,20 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
                 query,
                 reference_submission,
                 guidelines=guidelines,
-                reused=sum(c.is_multi_choice == criterion.is_multi_choice for _, c in plain) > 1,
+                reused=len(by_system_prompt.get(self._criterion_system_prompt(criterion), ())) > 1,
+            )
+
+        # Calls share a prefix only under the same system prompt. Multi-choice criteria with
+        # and without an NA option get different default ones.
+        by_system_prompt: dict[str, list[int]] = {}
+        for position, criterion in plain:
+            by_system_prompt.setdefault(self._criterion_system_prompt(criterion), []).append(
+                position
             )
 
         shared = _shared_user_content(to_grade, query, reference_submission, guidelines=guidelines)
         warming: list[int] = []
-        for system_prompt, is_multi_choice in (
-            (self._system_prompt, False),
-            (self._multi_choice_system_prompt, True),
-        ):
-            kind = [p for p, c in plain if c.is_multi_choice == is_multi_choice]
+        for system_prompt, kind in by_system_prompt.items():
             if len(kind) > 1 and self._warms_cache(judge, system_prompt, shared):
                 warming.append(kind[0])
 
@@ -2962,6 +2988,33 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
         rest = [position for position in range(len(criteria)) if position not in results]
         results.update(zip(rest, await _gather_or_cancel(*map(call, rest)), strict=True))
         return [results[position] for position in range(len(criteria))]
+
+    def _multi_choice_system_prompt_for(self, criteria: Iterable[Criterion]) -> str:
+        """The multi-choice system prompt of a call that judges ``criteria``.
+
+        The default prompt describes the abstain channel only as far as the criteria offer
+        an NA option (``multi_choice_system_prompt`` in ``prompts.py``), followed by its
+        few-shot addition when there is training data. When every criterion offers one, as
+        under ``auto_na_option=True``, this is ``_multi_choice_system_prompt``. A custom
+        ``multi_choice_system_prompt`` is returned as given.
+
+        Args:
+            criteria: The criteria of the call, from the effective rubric
+                (``_effective_criterion``). Binary criteria are ignored, and shuffling the
+                options does not change the result.
+        """
+        if not self._default_multi_choice_system_prompt:
+            return self._multi_choice_system_prompt
+        prompt = multi_choice_system_prompt(criteria)
+        if self._training_data is not None:
+            prompt += MULTI_CHOICE_FEW_SHOT_ADDITION
+        return prompt
+
+    def _criterion_system_prompt(self, criterion: Criterion) -> str:
+        """The system prompt of a per-criterion call about ``criterion``."""
+        if criterion.is_multi_choice:
+            return self._multi_choice_system_prompt_for([criterion])
+        return self._system_prompt
 
     def _shows_examples(self, judge: JudgeSpec, criterion_idx: int, criterion: Criterion) -> bool:
         """Whether ``judge``'s call about this criterion shows few-shot examples."""
@@ -3143,9 +3196,10 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
         """The system prompt of an LLM judge's one call for ``rubric``.
 
         ``build_rubric_system_prompt`` embeds, as guides, the grader's system prompt of each
-        kind of criterion ``rubric`` has, as it stands (the default, with its few-shot
-        addition when there is training data, or a custom one): ``system_prompt`` for
-        binary criteria and ``multi_choice_system_prompt`` for multi-choice ones.
+        kind of criterion ``rubric`` has (the default, with its few-shot addition when
+        there is training data, or a custom one): ``system_prompt`` for binary criteria and
+        ``multi_choice_system_prompt`` for multi-choice ones. The default multi-choice guide
+        is the one for the NA options ``rubric`` offers (``_multi_choice_system_prompt_for``).
 
         Args:
             rubric: The criteria of the call; at least one.
@@ -3156,7 +3210,11 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
         """
         return build_rubric_system_prompt(
             self._system_prompt if any(c.is_binary for c in rubric) else None,
-            self._multi_choice_system_prompt if any(c.is_multi_choice for c in rubric) else None,
+            (
+                self._multi_choice_system_prompt_for(rubric)
+                if any(c.is_multi_choice for c in rubric)
+                else None
+            ),
             with_examples=with_examples,
         )
 
@@ -3239,6 +3297,13 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
         include_reason = self._few_shot_config.include_reason
         examples_text = _format_rubric_examples(rubric_examples, include_reason)
         system_prompt = self._rubric_system_prompt(rubric, with_examples=bool(examples_text))
+        # Releases up to 1.9.2 embedded ``_multi_choice_system_prompt`` whatever NA options
+        # the rubric offered.
+        earlier_system_prompt = build_rubric_system_prompt(
+            self._system_prompt if any(c.is_binary for c in rubric) else None,
+            self._multi_choice_system_prompt if any(c.is_multi_choice for c in rubric) else None,
+            with_examples=bool(examples_text),
+        )
         user_prompt = build_rubric_user_prompt(
             presented,
             to_grade,
@@ -3248,9 +3313,10 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
             guidelines=guidelines,
         )
         # Only a prompt with examples has a start every item's call shares.
-        cache_request: dict[str, Any] = {}
+        cache_request: dict[str, Any] = _earlier_system_prompt(system_prompt, earlier_system_prompt)
         if examples_text:
             cache_request = {
+                **cache_request,
                 "shared_prefix": _rubric_examples_prefix(examples_text, guidelines=guidelines),
                 "pre_1_7_user_prompt": _pre_1_7_rubric_user_prompt(
                     presented,
@@ -3260,7 +3326,7 @@ class CriterionGrader(Grader[EnsembleEvaluationReport]):
                     reference_submission,
                     guidelines=guidelines,
                 ),
-                "pre_1_7_system_prompt": _pre_1_7_system_prompt(system_prompt),
+                "pre_1_7_system_prompt": _pre_1_7_system_prompt(earlier_system_prompt),
             }
 
         try:
